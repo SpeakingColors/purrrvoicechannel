@@ -9,6 +9,7 @@
 - [x] JUCE editor built from the mockup faceplate, every control live and automatable
 - [x] Installers: Windows .exe, macOS .pkg with uninstaller, Linux Flatpak and plain VST3, one zip with manual
 - [x] v0.1.1: Colour stage oversampled (alias audit in docs/alias-audit.md, test in CI)
+- [x] v0.1.2: Voicing adds air, sparkle and mono-safe width; high-pass and low-pass filters (6 to 96 dB/oct); gate threshold follows the incoming level, range to 0 dB
 - [ ] Alias at 12 kHz with extreme settings (weak low tone, cause not found)
 - [ ] Level-matched Colour and Gain (closed-loop RMS makeup), knob-to-sound and latency tests
 - [ ] Retune factory presets by ear for the new Colour

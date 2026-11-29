@@ -43,6 +43,8 @@ inline const Knob knobs[] = {
     { "m2q", { 1333, 832, 33, 33 }, { 1330, 881, 40, 13 }, 0xffff1383, false },
     { "hg", { 1439, 712, 53, 53 }, { 1442, 805, 47, 25 }, 0xffa43dff, false },
     { "hq", { 1449, 832, 33, 33 }, { 1445, 881, 40, 13 }, 0xffa43dff, false },
+    { "hpf", { 1663, 804, 33, 33 }, { 1663, 853, 33, 13 }, 0xffffd100, false },
+    { "lpf", { 1960, 804, 33, 33 }, { 1950, 853, 53, 13 }, 0xffffd100, false },
     { "out", { 2032, 526, 77, 77 }, { 2047, 625, 47, 16 }, 0xff02ebba, true },
 };
 inline const Led leds[] = {
@@ -54,7 +56,9 @@ inline const Led leds[] = {
     { "hwr", { 684, 809, 38, 29 }, true, "HW range" },
     { "amk", { 635, 852, 30, 38 }, true, "Automakeup" },
     { "lim", { 735, 850, 30, 38 }, true, "TPlimiter" },
-    { "byp", { 2026, 715, 88, 24 }, false, "Power" },
+    { "hpon", { 1603, 820, 37, 28 }, true, "High pass" },
+    { "lpon", { 1901, 820, 36, 28 }, true, "Low pass" },
+    { "byp", { 2026, 675, 88, 24 }, false, "Power" },
 };
 inline const Sw sws[] = {
     { "tvolt", { 276, 684, 44, 24 }, { 247, 700, 14, 3 }, { 329, 700, 14, 3 } },
@@ -90,9 +94,9 @@ constexpr R bSet = { 1950, 17, 76, 32 };
 constexpr R bAbout = { 2032, 17, 124, 32 };
 constexpr R disp = { 44, 119, 2112, 366 };
 constexpr R cvGR = { 504, 539, 530, 40 };
-constexpr R cvVU = { 1552, 523, 432, 146 };
-constexpr R cvM = { 1552, 696, 432, 62 };
-constexpr R ro = { 1551, 765, 594, 68 };
+constexpr R cvVU = { 1552, 523, 432, 106 };
+constexpr R cvM = { 1552, 656, 432, 62 };
+constexpr R ro = { 1551, 725, 594, 68 };
 constexpr R gTot = { 400, 506, 73, 14 };
 constexpr R tRate = { 286, 533, 26, 14 };
 constexpr R tDots = { 316, 534, 48, 12 };
@@ -100,6 +104,8 @@ constexpr R settleB = { 241, 726, 102, 4 };
 constexpr R settleT = { 240, 711, 104, 12 };
 constexpr R sizeT = { 1228, 934, 86, 14 };
 constexpr R hint = { 45, 120, 2110, 364 };
+constexpr R hpsB = { 1718, 823, 78, 22 };
+constexpr R lpsB = { 2015, 823, 78, 22 };
 constexpr R tubeSel = { 220, 551, 144, 21 };
 constexpr R foot = { 44, 934, 342, 14 };
 constexpr R tLine = { 220, 576, 144, 27 };

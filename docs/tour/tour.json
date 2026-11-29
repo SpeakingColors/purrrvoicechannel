@@ -120,7 +120,7 @@
   },
   {
    "label": "Voicing",
-   "tip": "Plugin extra, not on the hardware. Strength of the selected tube's own voicing: tone, bandwidth, supply sag and gain trim. 100 % = the tube's base voicing, 0 % = neutral, 200 % = double, 300 % = extreme (very dark or bright, heavy sag). Works for every tube. Double-click resets.",
+   "tip": "Plugin extra, not on the hardware. Strength of the selected tube's own voicing: tone, bandwidth, supply sag and gain trim. 100 % = the tube's base voicing, 0 % = neutral. Above 100 % it also adds body, presence, air, sparkle (new high harmonics) and stereo width with a light detune. The width sits in the sides only, so mono stays the same. 300 % = extreme. Double-click resets.",
    "kind": "knob",
    "cls": "kw",
    "section": "sPre",
@@ -169,7 +169,7 @@
     60.64727783203125,
     62.6036376953125
    ],
-   "def": "50 %",
+   "def": "30 %",
    "min": "0 %",
    "max": "100 %",
    "panel": "sPre",
@@ -323,7 +323,7 @@
   },
   {
    "label": "Exp./gate thresh.",
-   "tip": "The expander or gate works below this level (dBFS, after the input trim). Fully left is OFF: the expander or gate is out of the signal path, as on the unit. The hardware prints OFF, -22 to +20 dB; read as dBu that is -46 to -4 dBFS. Double-click resets.",
+   "tip": "The expander or gate turns the sound down when it is quieter than this level. The level is the one coming into the plugin (dBFS, plus input trim), so the Gain knob does not move it. Nothing happens while the sound stays louder than the threshold: raise it until the GR meter moves. Expand makes quiet parts quieter gently (1:1.5, the opposite of an upward compressor); Gate cuts them by the Range. Fully left is OFF, as on the unit. Double-click resets.",
    "kind": "knob",
    "cls": "kw gth",
    "section": "sDyn",
@@ -336,7 +336,7 @@
    ],
    "def": "OFF",
    "min": "OFF",
-   "max": "-10.0 dB",
+   "max": "0.0 dB",
    "panel": "sDyn",
    "n": 19
   },
@@ -781,12 +781,114 @@
    "id": "",
    "r": [
     2006.025634765625,
-    715.4000244140625,
+    676.2727661132812,
     85.62158203125,
-    23.47637939453125
+    23.476318359375
    ],
    "panel": "sOut",
    "n": 44
+  },
+  {
+   "label": "High pass",
+   "tip": "Plugin extra. Removes everything below the frequency: rumble, pops, mud. Sits right after the preamp.",
+   "kind": "button",
+   "cls": "ledb mini",
+   "section": "sOut",
+   "id": "",
+   "r": [
+    1592.1171875,
+    818.2161254882812,
+    36.5748291015625,
+    27.1597900390625
+   ],
+   "panel": "sOut",
+   "n": 45
+  },
+  {
+   "label": "Freq",
+   "tip": "Plugin extra. Corner frequency of the high pass filter. Double-click resets.",
+   "kind": "knob",
+   "cls": "kw",
+   "section": "sOut",
+   "id": "",
+   "r": [
+    1636.5174560546875,
+    800.5018310546875,
+    60.6473388671875,
+    62.6036376953125
+   ],
+   "def": "80 Hz",
+   "min": "20 Hz",
+   "max": "1.00 kHz",
+   "panel": "sOut",
+   "n": 46
+  },
+  {
+   "label": "High pass slope",
+   "tip": "Click to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.",
+   "kind": "button",
+   "cls": "slp",
+   "section": "sOut",
+   "id": "hpsB",
+   "r": [
+    1704.990234375,
+    821.0436401367188,
+    76.298095703125,
+    21.52001953125
+   ],
+   "panel": "sOut",
+   "n": 47
+  },
+  {
+   "label": "Low pass",
+   "tip": "Plugin extra. Removes everything above the frequency: hiss, harsh top. Sits right after the preamp.",
+   "kind": "button",
+   "cls": "ledb mini",
+   "section": "sOut",
+   "id": "",
+   "r": [
+    1883.218017578125,
+    818.2161254882812,
+    35.428466796875,
+    27.1597900390625
+   ],
+   "panel": "sOut",
+   "n": 48
+  },
+  {
+   "label": "Freq",
+   "tip": "Plugin extra. Corner frequency of the low pass filter. Double-click resets.",
+   "kind": "knob",
+   "cls": "kw",
+   "section": "sOut",
+   "id": "",
+   "r": [
+    1926.471923828125,
+    800.5018310546875,
+    60.6473388671875,
+    62.6036376953125
+   ],
+   "def": "12.0 kHz",
+   "min": "1.00 kHz",
+   "max": "20.0 kHz",
+   "panel": "sOut",
+   "n": 49
+  },
+  {
+   "label": "Low pass slope",
+   "tip": "Click to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.",
+   "kind": "button",
+   "cls": "slp",
+   "section": "sOut",
+   "id": "lpsB",
+   "r": [
+    1994.9447021484375,
+    821.0436401367188,
+    76.2982177734375,
+    21.52001953125
+   ],
+   "panel": "sOut",
+   "n": 50
   },
   {
    "label": "",
@@ -802,7 +904,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 45
+   "n": 51
   },
   {
    "label": "Init",
@@ -818,7 +920,7 @@
     33.2581787109375
    ],
    "panel": "header",
-   "n": 46
+   "n": 52
   },
   {
    "label": "",
@@ -834,7 +936,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 47
+   "n": 53
   },
   {
    "label": "Save",
@@ -850,7 +952,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 48
+   "n": 54
   },
   {
    "label": "",
@@ -866,7 +968,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 49
+   "n": 55
   },
   {
    "label": "Guide",
@@ -882,7 +984,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 50
+   "n": 56
   },
   {
    "label": "Settings",
@@ -898,7 +1000,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 51
+   "n": 57
   },
   {
    "label": "About & Support",
@@ -914,7 +1016,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 52
+   "n": 58
   },
   {
    "label": "EQ",
@@ -930,7 +1032,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 53
+   "n": 59
   },
   {
    "label": "Dynamics",
@@ -946,7 +1048,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 54
+   "n": 60
   },
   {
    "label": "Tube",
@@ -962,7 +1064,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 55
+   "n": 61
   },
   {
    "label": "GR history",
@@ -978,7 +1080,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 56
+   "n": 62
   },
   {
    "label": "Signal flow",
@@ -994,7 +1096,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 57
+   "n": 63
   },
   {
    "label": "Recall notes",
@@ -1010,7 +1112,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 58
+   "n": 64
   },
   {
    "label": "Test signal",
@@ -1020,7 +1122,7 @@
    "section": "",
    "id": "",
    "r": [
-    382.59375,
+    330.890625,
     1044,
     200,
     48
@@ -1036,7 +1138,7 @@
     "Your file"
    ],
    "panel": "rig",
-   "n": 59
+   "n": 65
   },
   {
    "label": "Play",
@@ -1046,13 +1148,13 @@
    "section": "",
    "id": "bPlay",
    "r": [
-    594.59375,
+    542.890625,
     1053.5,
     62.3125,
     29
    ],
    "panel": "rig",
-   "n": 60
+   "n": 66
   },
   {
    "label": "Load file",
@@ -1062,13 +1164,13 @@
    "section": "",
    "id": "bFile",
    "r": [
-    662.90625,
+    611.203125,
     1054,
     72.5,
     28
    ],
    "panel": "rig",
-   "n": 61
+   "n": 67
   },
   {
    "label": "Input trim",
@@ -1078,7 +1180,7 @@
    "section": "",
    "id": "",
    "r": [
-    747.40625,
+    695.703125,
     1052.5,
     100.640625,
     31
@@ -1087,7 +1189,7 @@
    "min": "-24.0 dB",
    "max": "+12.0 dB",
    "panel": "rig",
-   "n": 62
+   "n": 68
   },
   {
    "label": "Before / After",
@@ -1097,13 +1199,13 @@
    "section": "",
    "id": "bAB",
    "r": [
-    864.046875,
+    812.34375,
     1055,
     129.546875,
     26
    ],
    "panel": "rig",
-   "n": 63
+   "n": 69
   },
   {
    "label": "Match level",
@@ -1113,13 +1215,13 @@
    "section": "",
    "id": "",
    "r": [
-    999.59375,
+    947.890625,
     1054,
     88.578125,
     28
    ],
    "panel": "rig",
-   "n": 64
+   "n": 70
   },
   {
    "label": "Hear the difference",
@@ -1129,13 +1231,13 @@
    "section": "",
    "id": "",
    "r": [
-    1094.171875,
+    1042.46875,
     1054,
     134.5625,
     28
    ],
    "panel": "rig",
-   "n": 65
+   "n": 71
   },
   {
    "label": "VU meter",
@@ -1148,7 +1250,7 @@
     1541.1600341796875,
     526.6109619140625,
     424.5308837890625,
-    144.7708740234375
+    105.64361572265625
    ],
    "letter": "A"
   },
@@ -1191,7 +1293,7 @@
    "id": "",
    "r": [
     1541.1600341796875,
-    695.8363647460938,
+    656.7091064453125,
     424.5308837890625,
     62.6036376953125
    ],
@@ -1220,7 +1322,7 @@
    "section": "",
    "id": "sizeT",
    "r": [
-    1222.39501953125,
+    1227.836181640625,
     929.621826171875,
     78.896484375,
     13.694580078125
@@ -1235,7 +1337,7 @@
    "section": "",
    "id": "lufs",
    "r": [
-    1234.734375,
+    1183.03125,
     1058,
     112.015625,
     20
@@ -1244,13 +1346,13 @@
   },
   {
    "label": "Preview rig label",
-   "tip": "Preview only: the plugin processes your DAW's audio. Mono unit: stereo tracks get the same processing on both sides.",
+   "tip": "Preview only: the plugin processes your DAW's audio. Stereo tracks get the same processing on both sides; Voicing above 100 % adds width.",
    "kind": "display",
    "cls": "lab",
    "section": "",
    "id": "",
    "r": [
-    297.75,
+    246.046875,
     1061.125,
     72.84375,
     13.75
@@ -1308,7 +1410,7 @@
  "H": 1100,
  "dialogs": {
   "Guide": "QUICK GUIDE\nSIGNAL PATH\n\nInput, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor with de-esser, the EQ (if set to post) and the output level.\n\nVIEWS\nEQ: drag the four dots. Double-click a dot to flatten it.\nDynamics: drag the threshold, the ratio end and the expander or gate dot.\nTube: see what the tube does at your level: curve, harmonics, bandwidth.\nGR history, Signal flow, Recall notes.\nTUBES\nTen cat tubes on three tube types, from Clean to Heavy; Variation sets how different they are. The Colour knob scales the effect from almost clean to the full voicing.\nTube voltage Normal adds warmth; High gives more gain and headroom. The change settles over 10 to 20 seconds.\nSTART HERE\nPress Play, pick a preset, raise Gain to push the tube, and judge by ear.\nUse Compare: bypass to hear what changed.\nCLOSE",
-  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nGITHUB\nCLOSE",
+  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
   "Settings": "SETTINGS\nInfo bubbles after 1 s of hovering\nON\nEco mode (fewer screen updates, less CPU; audio is not affected)\nOFF\nLook (colour theme)\nPurrOne (dark, default)\nNeon Navy\nPurple Soda Pop\n\nDrawing stops by itself when this tab is not in front. Audio, automation and MIDI keep running in the real plugin.\n\nCLOSE"
  },
  "views": [

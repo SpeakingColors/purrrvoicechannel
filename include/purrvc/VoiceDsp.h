@@ -24,7 +24,8 @@ struct Params {           // same names and defaults as the engine's T object in
     double lg = 0, lf = 150, lq = 0.7, m1g = 0, m1f = 400, m1q = 0.9, m2g = 0, m2f = 3500, m2q = 0.9, hg = 0, hf = 15000, hq = 0.7;
     double thr = -20, ratio = 1, ds = 0, dsf = 6000, att = 10, rel = 400; bool eon = false; double ethr = -50; bool gate = false;
     double out = 0; bool byp = false; int tube = kTubeAx7; double dsthr = -32; bool dsw = false, dsl = false;
-    double erat = 1.5, eatt = 2, ehys = 4; bool elook = false; double ekhp = 20, eklp = 20000, tvar = 50; bool tnoise = false;
+    double erat = 1.5, eatt = 2, ehys = 4; bool elook = false; double ekhp = 20, eklp = 20000, tvar = 50; bool tnoise = false, mono = false;
+    bool hpon = false; double hpf = 80; int hps = 1; bool lpon = false; double lpf = 12000; int lps = 1;   // filters: slope index 0..4 = 6, 12, 24, 48, 96 dB/oct
     double itrim = 0, makeup = 0; bool amk = false; double mix = 100, knee = 6, schp = 0, link = 100; bool arel = false;
     double erange = 60, erel = 40, ehold = 0; bool lim = true, match = false, delta = false;
 };
@@ -109,6 +110,7 @@ public:
         detR = std::exp(-1 / (0.0015 * sr)); lcCoef = std::exp(-2 * PI * 100 / sr); swA = 1 - std::exp(-1 / (0.004 * sr));
         bmA = 1 - std::exp(-1 / (0.008 * sr)); dkA = 1 - std::exp(-1 / (0.005 * sr)); smA = 1 - std::exp(-SUB / (0.02 * sr)); kA = 1 - std::exp(-SUB / (5.5 * sr));
         lrc = 1 - std::exp(-1 / (0.08 * sr)); sgK = 1 - std::exp(-1 / (0.05 * sr));
+        xA = 1 - std::exp(-2 * PI * 5500 / osr); wHA = 1 - std::exp(-2 * PI * 250 / sr); wD1 = 2 * PI * 0.55 / sr; wD2 = 2 * PI * 0.71 / sr; wB1 = 0.009 * sr; wB2 = 0.0137 * sr; wDep = 0.0008 * sr;
         emA = 1 - std::pow(1 - 0.0015, 48000 / osr); ceR = std::pow(0.9997, 48000 / osr); dcR = std::pow(0.9995, 48000 / sr);
         for (int q = 1; q <= 3; q++) { double t = q / 4.0, sm = 0; for (int k = -3; k <= 4; k++) { double x = k - t, sn = std::fabs(x) < 1e-9 ? 1 : std::sin(PI * x) / (PI * x), w = 0.5 + 0.5 * std::cos(PI * x / 4.5); TPC[q - 1][k + 3] = sn * w; sm += sn * w; } for (int k = 0; k < 8; k++) TPC[q - 1][k] /= sm; }
         curId = kTubeAx7; nxtId = -1;   // like the mockup: starts on Gold Cat and glides to T.tube in 30 ms tw = 0; tubeK = 0; kEff = 0; lastKE = -1; pendB = true;
@@ -119,7 +121,7 @@ public:
 
     void reset() {
         toggles = 0; stp0 = 0;
-        for (auto& o : C) { o.u1.clear(); o.d1.clear(); o.u2.clear(); o.d2.clear(); o.xp = o.fp = o.lp = o.dcx = o.dcy = o.lc = o.sg = o.dv = o.dg = 0; o.em = o.ce = 0;
+        for (auto& o : C) { o.u1.clear(); o.d1.clear(); o.u2.clear(); o.d2.clear(); o.xp = o.fp = o.lp = o.dcx = o.dcy = o.lc = o.sg = o.dv = o.dg = 0; o.em = o.ce = 0; o.x1 = o.x2 = o.x3 = 0; o.f1h = o.f1l = 0; std::memset(o.fz, 0, sizeof o.fz);
             std::memset(o.bz, 0, sizeof o.bz); std::memset(o.vz, 0, sizeof o.vz); std::memset(o.kz, 0, sizeof o.kz); std::memset(o.z, 0, sizeof o.z); std::memset(o.tz, 0, sizeof o.tz);
             std::memset(o.hz, 0, sizeof o.hz); std::memset(o.kin, 0, sizeof o.kin); std::memset(o.kout, 0, sizeof o.kout);
             std::fill(std::begin(o.dl), std::end(o.dl), 0.0); std::fill(std::begin(o.gdl), std::end(o.gdl), 0.0); std::fill(std::begin(o.lb), std::end(o.lb), 0.0); o.dp = 0; o.lv = o.g1 = o.g2 = 0; }
@@ -165,8 +167,9 @@ public:
             step(); int e = std::min(n, s + SUB);
             for (int m = s; m < e; m++) {
                 den = -den; double ramp = (double)(m - s + 1) / SUB; double a0 = std::fabs((double)iL[m]), a1 = std::fabs((double)iR[m]); if (a0 > pkIL) pkIL = a0; if (a1 > pkIR) pkIR = a1;
-                sgn += ((T.ph ? -1 : 1) - sgn) * swA; lcm += ((T.lc ? 1 : 0) - lcm) * swA; eqm += ((T.eqbyp ? 0 : 1) - eqm) * swA;
+                sgn += ((T.ph ? -1 : 1) - sgn) * swA; lcm += ((T.lc ? 1 : 0) - lcm) * swA; fhm += ((T.hpon ? 1 : 0) - fhm) * swA; flm += ((T.lpon ? 1 : 0) - flm) * swA; eqm += ((T.eqbyp ? 0 : 1) - eqm) * swA;
                 double dkT = 1; if (T.eqPost != curPost) { dkT = 0; if (dk < 0.02) { curPost = T.eqPost; std::memset(C[0].z, 0, sizeof C[0].z); std::memset(C[1].z, 0, sizeof C[1].z); } }
+                if (slopeIx(T.hps) != curHs || slopeIx(T.lps) != curLs) { dkT = 0; if (dk < 0.02) { curHs = slopeIx(T.hps); curLs = slopeIx(T.lps); for (auto& o : C) { std::memset(o.fz, 0, sizeof o.fz); o.f1h = o.f1l = 0; } designFlt(); } }
                 dk += (dkT - dk) * dkA; smMix += (c[MIX] - smMix) * dkA; smDsw += (c[DSW] - smDsw) * dkA; smDsl += (c[DSL] - smDsl) * dkA;
                 // preamp: gain, noise, supply sag, tube (4x, ADAA), colour, voicing, DC, low cut, impedance tone, invert
                 for (int k = 0; k < 2; k++) {
@@ -177,17 +180,23 @@ public:
                     for (int r = 0; r < 2; r++) { double w = r ? ub : ua; ci.u2.push(w); double p0 = 2 * ci.u2.dot(H2); ci.u2.push(0); double p1 = 2 * ci.u2.dot(H2);
                         ci.d2.push(colourStage(ci, tubeStage(ci, p0))); double back = ci.d2.dot(H2); ci.d2.push(colourStage(ci, tubeStage(ci, p1))); if (r) ub = back; else ua = back; }
                     ci.d1.push(ua); v = ci.d1.dot(H1); ci.d1.push(ub);
-                    v = detail::bqs(vc[3], ci.vz + 6, detail::bqs(vc[2], ci.vz + 4, detail::bqs(vc[1], ci.vz + 2, detail::bqs(vc[0], ci.vz, v))));
+                    v = detail::bqs(vc[4], ci.vz + 8, detail::bqs(vc[3], ci.vz + 6, detail::bqs(vc[2], ci.vz + 4, detail::bqs(vc[1], ci.vz + 2, detail::bqs(vc[0], ci.vz, v)))));
                     double dcy = v - ci.dcx + dcR * ci.dcy; ci.dcx = v; ci.dcy = dcy; v = dcy;
                     ci.lc = (1 - lcCoef) * v + lcCoef * ci.lc; v = v - lcm * ci.lc;
                     v = detail::bqs(tc2[1], ci.tz + 2, detail::bqs(tc2[0], ci.tz, v));
+                    if (fhm > 0.0005) { double wh = v; if (nH == 0) { ci.f1h += h1a * (wh - ci.f1h); wh -= ci.f1h; } else for (int qf = 0; qf < nH; qf++) wh = detail::bqs(hc[qf], ci.fz + qf * 2, wh); v += fhm * (wh - v); }
+                    if (flm > 0.0005) { double wl2 = v; if (nL == 0) { ci.f1l += l1a * (wl2 - ci.f1l); wl2 = ci.f1l; } else for (int ql = 0; ql < nL; ql++) wl2 = detail::bqs(lc2[ql], ci.fz + 16 + ql * 2, wl2); v += flm * (wl2 - v); }
                     x[k] = v * sgn;
                 }
+                // Voicing above 100 %: width. Two slowly detuned copies (about 5 cents) go to the side only, so the mono sum does not change.
+                { double wm = 0.5 * (x[0] + x[1]); wLp += wHA * (wm - wLp); wBuf[wP] = wm - wLp; wPh1 += wD1; if (wPh1 > TWO_PI) wPh1 -= TWO_PI; wPh2 += wD2; if (wPh2 > TWO_PI) wPh2 -= TWO_PI;
+                  if (c[VWD] > 0.0005) { double ws = c[VWD] * (wtap(wB1 + wDep * std::sin(wPh1)) - wtap(wB2 + wDep * std::sin(wPh2))); x[0] += ws; x[1] -= ws; }
+                  wP = (wP + 1) & 4095; }
                 if (!curPost) for (int k = 0; k < 2; k++) { double q0 = x[k]; x[k] = q0 + eqm * (eq(C[k], q0) - q0); }
                 double gi = it0 + (it1 - it0) * ramp; x[0] *= gi; x[1] *= gi;
                 // expander / gate
                 double kf0 = detail::bqs(gkL, C[0].kz + 2, detail::bqs(gkH, C[0].kz, x[0])), kf1 = detail::bqs(gkL, C[1].kz + 2, detail::bqs(gkH, C[1].kz, x[1])), lv = std::max(std::fabs(kf0), std::fabs(kf1));
-                lvE = lv > lvE ? lv : lvE * dtR; double ldb = 20 * std::log10(lvE + 1e-9), tg = 0, ethr = c[ETHR]; ldbLast = ldb;
+                lvE = lv > lvE ? lv : lvE * dtR; double ldb = 20 * std::log10(lvE + 1e-9) - c[GDB], tg = 0, ethr = c[ETHR]; ldbLast = ldb;   // minus the preamp gain: the threshold compares with the level coming in
                 if (T.eon) {
                     int hs = T.ehold > 0 ? (int)std::lround(T.ehold * 0.001 * sr) : 0;
                     if (T.gate) {
@@ -265,9 +274,9 @@ public:
 private:
     static constexpr double PI = 3.14159265358979323846, CEIL = 0.87096358995608;
     enum Key { GDB, ODB, IMZ, LG, LF, LQ, M1G, M1F, M1Q, M2G, M2F, M2Q, HG, HF, HQ, THR, RATIO, LATT, LREL, DS, LDSF, DSTHR, DSL, DSW, COL, VM, CC, GT2, FC,
-               VLS, VHS, VLM, VPR, ITDB, MKDB, MIX, KNEE, LSCH, LINK, ETHR, ERNG, ERAT, EHYS, LEREL, LEATT, LKH, LKL, CLK, EONM, TN, AMKM, HPM, ARM, GMDB, NKEYS };
-    struct Ch { detail::Ring u1, d1, u2, d2; double xp = 0, fp = 0, lp = 0, dcx = 0, dcy = 0, lc = 0, sg = 0, dv = 0, dg = 0, lv = 0, g1 = 0, g2 = 0, em = 0, ce = 0;
-        double vz[8]{}, bz[2]{}, kz[4]{}, z[8]{}, tz[4]{}, hz[2]{}, kin[4]{}, kout[4]{}; double dl[1024]{}, gdl[1024]{}, lb[1024]{}; int dp = 0; };
+               VLS, VHS, VLM, VPR, VAIR, VEX, VWD, LHPF, LLPF, ITDB, MKDB, MIX, KNEE, LSCH, LINK, ETHR, ERNG, ERAT, EHYS, LEREL, LEATT, LKH, LKL, CLK, EONM, TN, AMKM, HPM, ARM, GMDB, NKEYS };
+    struct Ch { detail::Ring u1, d1, u2, d2; double xp = 0, fp = 0, lp = 0, dcx = 0, dcy = 0, lc = 0, sg = 0, dv = 0, dg = 0, lv = 0, g1 = 0, g2 = 0, em = 0, ce = 0, x1 = 0, x2 = 0, x3 = 0, f1h = 0, f1l = 0; double fz[32]{};
+        double vz[10]{}, bz[2]{}, kz[4]{}, z[8]{}, tz[4]{}, hz[2]{}, kin[4]{}, kout[4]{}; double dl[1024]{}, gdl[1024]{}, lb[1024]{}; int dp = 0; };
 
     static double lin(double d) { return std::pow(10.0, d / 20); }
     static void lk(const detail::Table& tb, double x, double& LF, double& LFF) { using namespace detail; double t = (x + XM) * IH;
@@ -292,7 +301,18 @@ private:
         double tmE = c[CC] * v * v / (std::fabs(v) + 0.02); ci.em += (tmE - ci.em) * emA; v += tmE - ci.em;
         double avS = std::fabs(v), ceN = ci.ce; ceN = avS > ceN ? avS : ceN * ceR; ci.ce = ceN;
         if (c[GT2] > 0.001) { double ySat = ceN * std::tanh(v / (0.35 * ceN + 1e-9)); v += c[GT2] * (ySat - v); }
+        // Voicing above 100 %: sparkle. Second harmonics of the band above 5.5 kHz, made at the 4x rate so they do not fold back.
+        ci.x1 += xA * (v - ci.x1); double h = v - ci.x1; ci.x2 += xA * (h - ci.x2); h -= ci.x2;
+        double q = h * h / std::sqrt(h * h + 0.0025); ci.x3 += xA * (q - ci.x3); v += c[VEX] * XG * (q - ci.x3);
         return v; }
+    // High-pass and low-pass (plugin extra): Butterworth, 6 to 96 dB per octave
+    static int slopeIx(int s) { return std::clamp(s, 0, 4); }
+    void designFlt() { static const int FORD[5] = { 0, 1, 2, 4, 8 }; double fh = std::min(std::max(std::exp(c[LHPF]), 10.0), 0.45 * sr), fl = std::min(std::max(std::exp(c[LLPF]), 10.0), 0.45 * sr);
+        nH = FORD[curHs]; nL = FORD[curLs]; h1a = 1 - std::exp(-2 * PI * fh / sr); l1a = 1 - std::exp(-2 * PI * fl / sr);
+        for (int q = 0; q < nH; q++) hc[q] = rbj(0, fh, 1 / (2 * std::cos(PI * (2 * q + 1) / (4.0 * nH))));
+        for (int q = 0; q < nL; q++) lc2[q] = rbj(1, fl, 1 / (2 * std::cos(PI * (2 * q + 1) / (4.0 * nL))));
+        lastF[0] = c[LHPF]; lastF[1] = c[LLPF]; fltDirty = false; }
+    double wtap(double d) const { double rp = wP - d; if (rp < 0) rp += 4096; int i0 = (int)std::floor(rp); double fr = rp - i0; return wBuf[i0 & 4095] * (1 - fr) + wBuf[(i0 + 1) & 4095] * fr; }
     double eq(Ch& ci, double v) { for (int b = 0; b < 4; b++) v = detail::bqs(eqc[b], ci.z + b * 2, v); return v; }
     static double smax(double a, double b) { return 0.5 * (a + b + std::sqrt((a - b) * (a - b) + 1e-4)); }
     double kf(double v, double* z) const { double y = KS1[0] * v + z[0]; z[0] = KS1[1] * v - KS1[3] * y + z[1]; z[1] = KS1[2] * v - KS1[4] * y;
@@ -321,6 +341,8 @@ private:
         t[CLK] = T.elook ? 1 : 0; t[EONM] = T.eon ? 1 : 0; t[TN] = T.tnoise ? std::pow(10, nzL / 20) * 1.732 : 0; t[AMKM] = T.amk ? 1 : 0; t[HPM] = T.schp > 0 ? 1 : 0; t[ARM] = T.arel ? 1 : 0; t[GMDB] = T.match ? off : 0;
         t[FC] = 24000 + std::max(3500.0 - 24000, (sp.fc * (1 + 0.3 * tubeK) - 24000) * ex * (vm <= 1 ? vm : 1 + 0.2 * (vm - 1)));
         t[VLS] = std::max(-18.0, std::min(18.0, sp.ls * ex * vm)); t[VHS] = std::max(-18.0, std::min(18.0, sp.hs * ex * vm)); t[VLM] = 2.5 * std::max(0.0, vm - 1); t[VPR] = 3 * std::max(0.0, vm - 1);
+        t[LHPF] = std::log(T.hpf); t[LLPF] = std::log(T.lpf);
+        t[VAIR] = 2 * std::max(0.0, vm - 1); t[VEX] = 0.5 * std::max(0.0, vm - 1); t[VWD] = T.mono ? 0 : 0.45 * std::max(0.0, vm - 1);
         if (tube != (nxtId >= 0 ? nxtId : curId)) { if (nxtId >= 0) curId = nxtId; nxtId = tube; tw = 0; }
         sagA = sp.sag * ex;
         bool eqMoved = false, hpMoved = false, keyMoved = false, dsMoved = false;
@@ -329,9 +351,10 @@ private:
             if (k == LSCH) { hpMoved = true; }
             if (k == LKH || k == LKL) { keyMoved = true; }
             if (k == LDSF) { dsMoved = true; } } }
-        if (!inited) { eqMoved = hpMoved = keyMoved = dsMoved = true; lcm = T.lc ? 1 : 0; sgn = T.ph ? -1 : 1; eqm = T.eqbyp ? 0 : 1; cA = T.byp ? (T.delta ? 1 : 0) : 1; inited = true; }
+        if (!inited) { eqMoved = hpMoved = keyMoved = dsMoved = true; fhm = T.hpon ? 1 : 0; flm = T.lpon ? 1 : 0; curHs = slopeIx(T.hps); curLs = slopeIx(T.lps); fltDirty = true; lcm = T.lc ? 1 : 0; sgn = T.ph ? -1 : 1; eqm = T.eqbyp ? 0 : 1; cA = T.byp ? (T.delta ? 1 : 0) : 1; inited = true; }
         gin0 = gin; gout0 = gout; gin = lin(c[GDB]); gout = lin(c[ODB]); it0 = it1; it1 = lin(c[ITDB]); mk0 = mk1; mk1 = lin(c[MKDB] + c[AMKM] * autoMk());
         if (!stp0) { gin0 = gin; gout0 = gout; it0 = it1; mk0 = mk1; stp0 = 1; }
+        if (c[LHPF] != lastF[0] || c[LLPF] != lastF[1] || fltDirty) designFlt();
         if (eqMoved) { eqc[0] = design(1, c[LF], c[LG], std::exp(c[LQ]), sr); eqc[1] = design(0, c[M1F], c[M1G], std::exp(c[M1Q]), sr); eqc[2] = design(0, c[M2F], c[M2G], std::exp(c[M2Q]), sr); eqc[3] = design(2, c[HF], c[HG], std::exp(c[HQ]), sr); }
         if (c[IMZ] != lastTone) { tc2[0] = design(2, 3500, 3 * c[IMZ], 0.6, sr); tc2[1] = design(0, 220, -1.5 * c[IMZ], 0.5, sr); lastTone = c[IMZ]; }
         if (hpMoved) { double fh = std::exp(c[LSCH]), wh = 2 * PI * std::min(fh, 0.45 * sr) / sr, cs = std::cos(wh), al = std::sin(wh) / (2 * 0.7071), ia = 1 / (1 + al); hpc = { (1 + cs) / 2 * ia, -(1 + cs) * ia, (1 + cs) / 2 * ia, -2 * cs * ia, (1 - al) * ia }; }
@@ -343,7 +366,7 @@ private:
         if (dsMoved) bpc = rbj(2, std::min(std::exp(c[LDSF]), 0.45 * sr), 1.4);
         dgA = 1 - std::exp(-1 / (0.0004 * sr)); dgR = 1 - std::exp(-1 / (0.03 * sr)); dvR = std::exp(-1 / (0.002 * sr)); denvA = 1 - std::exp(-1 / (0.3 * sr)); denvR = 1 - std::exp(-1 / (1.5 * sr));
         osA = 1 - std::exp(-2 * PI * std::min(c[FC], osr * 0.45) / osr);
-        if (c[VLS] != lastV[0] || c[VHS] != lastV[1] || c[VLM] != lastV[2] || c[VPR] != lastV[3]) { vc[0] = design(1, 160, c[VLS], 0.7, sr); vc[1] = design(2, 5000, c[VHS], 0.7, sr); vc[2] = design(0, 300, c[VLM], 0.8, sr); vc[3] = design(0, 3200, c[VPR], 0.9, sr);
+        if (c[VLS] != lastV[0] || c[VHS] != lastV[1] || c[VLM] != lastV[2] || c[VPR] != lastV[3] || c[VAIR] != lastV[4]) { vc[4] = design(2, 9000, c[VAIR], 0.7, sr); lastV[4] = c[VAIR]; vc[0] = design(1, 160, c[VLS], 0.7, sr); vc[1] = design(2, 5000, c[VHS], 0.7, sr); vc[2] = design(0, 300, c[VLM], 0.8, sr); vc[3] = design(0, 3200, c[VPR], 0.9, sr);
             lastV[0] = c[VLS]; lastV[1] = c[VHS]; lastV[2] = c[VLM]; lastV[3] = c[VPR]; }
         if (nxtId >= 0) { tw += twStep * SUB; if (tw >= 1) { curId = nxtId; nxtId = -1; tw = 0; } }
         if (nxtId >= 0 || tubeK != lastKE || pendB) { setWeights(); lastKE = tubeK; pendB = false; }
@@ -356,7 +379,7 @@ private:
     Ch C[2]; double c[NKEYS]{}; double lcm = 0, sgn = 1, eqm = 1, cA = 1, cD = 0, dk = 1;
     bool inited = false; int toggles = 0, stp0 = 0, hold = 0, openT = 0, hold2 = 0; double tubeK = 0, kEff = 0, lvE = 0, eg = 0, den = 1e-25; bool curPost = false, gateOpen = true;
     double gin0 = 1, gin = 1, gout0 = 1, gout = 1, it0 = 1, it1 = 1, mk0 = 1, mk1 = 1;
-    Coef vc[4]{ Coef{1,0,0,0,0}, Coef{1,0,0,0,0}, Coef{1,0,0,0,0}, Coef{1,0,0,0,0} }; double lastV[4]{ 9, 9, 9, 9 }; double sagA = 0;
+    Coef vc[5]{ Coef{1,0,0,0,0}, Coef{1,0,0,0,0}, Coef{1,0,0,0,0}, Coef{1,0,0,0,0}, Coef{1,0,0,0,0} }; double lastV[5]{ 9, 9, 9, 9, 9 }; double sagA = 0;
     Coef bpc{ 1,0,0,0,0 }, eqc[4]{ Coef{1,0,0,0,0}, Coef{1,0,0,0,0}, Coef{1,0,0,0,0}, Coef{1,0,0,0,0} }, tc2[2]{ Coef{1,0,0,0,0}, Coef{1,0,0,0,0} }, hpc{ 1,0,0,0,0 }; double lastTone = 9;
     Stats st;
     int curId = kTubeAx7, nxtId = -1; double tw = 0, twStep = 0; const detail::Table* wT[4]{}; double wW[4]{}; int wn = 0; bool wChg = true; double lastKE = -1; bool pendB = true;
@@ -368,6 +391,9 @@ private:
     double detR = 0, lcCoef = 0, swA = 0, bmA = 0, dkA = 0, smA = 0, kA = 0, lrc = 0;
     double TPC[3][8]{}; double ldbLast = -120, denv = -70, denvA = 0, denvR = 0, sgK = 0; int lbP = 0; double gg[1024]{}, rr[1024]{}, sumR = 8, Rprev = 1, lgrMax = 0;
     double emA = 0.0015, ceR = 0.9997, dcR = 0.9995;
+    Coef hc[8]{}, lc2[8]{}; int nH = 1, nL = 1, curHs = 1, curLs = 1; double h1a = 0, l1a = 0, lastF[2]{ 0, 0 }, fhm = 0, flm = 0; bool fltDirty = true;
+    static constexpr double TWO_PI = 6.283185307179586, XG = 1.5;
+    double xA = 0, wBuf[4096]{}, wLp = 0, wPh1 = 0, wPh2 = 1.3, wHA = 0, wD1 = 0, wD2 = 0, wB1 = 0, wB2 = 0, wDep = 0; int wP = 0;
     double smMix = 1, smDsw = 0, smDsl = 0, x[2]{}, x0[2]{}, yy[2]{}, oy[2]{};
 };
 

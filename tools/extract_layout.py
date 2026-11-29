@@ -24,7 +24,7 @@ JS_IDS = r"""() => {
     const l = s.querySelector('.l u'), r = s.querySelector('.r u');
     out.sws.push({ id: rec[0], r: R(b), lu: l ? R(l) : null, ru: r ? R(r) : null, lt: R(s.querySelector('.l em')), rt: R(s.querySelector('.r em')), ls: s.querySelector('.l em').textContent, rs: s.querySelector('.r em').textContent }); });
   window.setParam = orig;
-  const ids = ['pPrev', 'pName', 'pNext', 'pSave', 'pMore', 'bHelp', 'bSet', 'bAbout', 'disp', 'cvGR', 'cvVU', 'cvM', 'ro', 'gTot', 'tRate', 'tDots', 'settleB', 'settleT', 'sizeT', 'cvGT', 'hint'];
+  const ids = ['pPrev', 'pName', 'pNext', 'pSave', 'pMore', 'bHelp', 'bSet', 'bAbout', 'disp', 'cvGR', 'cvVU', 'cvM', 'ro', 'gTot', 'tRate', 'tDots', 'settleB', 'settleT', 'sizeT', 'cvGT', 'hint', 'hpsB', 'lpsB'];
   ids.forEach((i) => { const e = document.getElementById(i); if (e && vis(e)) out.el[i] = R(e); });
   const sel = document.getElementById('tubeSel'); if (sel) out.el.tubeSel = R(sel);
   const ft = document.querySelector('.foot>span'); if (ft) out.el.foot = R(ft);
@@ -32,7 +32,7 @@ JS_IDS = r"""() => {
   const tl = document.getElementById('tLine'); if (tl) out.el.tLine = R(tl);
   out.tabs = [...document.querySelectorAll('[data-view]')].filter(vis).map((t) => ({ v: t.dataset.view, r: R(t) }));
   return out; }"""
-HIDE = """.knob,.kv,.ledb,button.pb,.sw u,canvas,#ro,#gTot,#tRate,#tDots,#settleB,#settleT,#sizeT,#tubeSel,#tLine,#pNameT,#hint,.tick{visibility:hidden!important}
+HIDE = """.knob,.kv,.ledb,button.pb,.sw u,canvas,#ro,#gTot,#tRate,#tDots,#settleB,#settleT,#sizeT,#tubeSel,#tLine,#hpsB,#lpsB,#pNameT,#hint,.tick{visibility:hidden!important}
 .sw .l em,.sw .r em{visibility:hidden!important}.foot>span:first-child{visibility:hidden!important}"""
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

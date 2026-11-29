@@ -1,6 +1,6 @@
 # Alias audit (compiled engine, 48 kHz)
 
-Pure sine at -20 dBFS into the engine (tools/render.cpp), limiter off. Number = energy that is not on a harmonic and sits below 20 kHz, in dB below the total. Lower is cleaner. Run `python3 tests/alias.py build/pvc_render`.
+Pure sine at -20 dBFS into the engine (tools/render.cpp), limiter off, mono output mode (the Voicing width adds detuned copies on purpose, which are not aliasing). Number = energy that is not on a harmonic and sits below 20 kHz, in dB below the total. Lower is cleaner. Run `python3 tests/alias.py build/pvc_render`.
 
 v0.1.0 had the Colour stage at the base sample rate; v0.1.1 runs it inside the 4x oversampled block. Not judged by ear.
 

@@ -132,7 +132,7 @@ public:
     {
         setBounds (ri (d.r)); attach.sendInitialUpdate(); setTooltip (tipFor (id())); setMouseCursor (MouseCursor::PointingHandCursor);
         const String i (d.id);
-        label = i == "tnoise" ? "VINTAGE\nNOISE" : i == "amk" ? "AUTO\nMAKEUP" : i == "lim" ? "TP\nLIMITER" : String (d.txt).toUpperCase();
+        label = i == "hpon" ? "HIGH PASS" : i == "lpon" ? "LOW PASS" : i == "tnoise" ? "VINTAGE\nNOISE" : i == "amk" ? "AUTO\nMAKEUP" : i == "lim" ? "TP\nLIMITER" : String (d.txt).toUpperCase();
     }
     String id() const { return String (def.id) == "byp" ? "power" : String (def.id); }
     String getTooltip() override { return bubbles ? SettableTooltipClient::getTooltip() : String(); }
@@ -259,6 +259,8 @@ public:
         purrvc::Coef cs[4] = { purrvc::VoiceDsp::design (1, b ("lf") ? 150 : 50, f ("lg"), f ("lq"), s), purrvc::VoiceDsp::design (0, f ("m1f"), f ("m1g"), f ("m1q"), s),
                                purrvc::VoiceDsp::design (0, f ("m2f"), f ("m2g"), f ("m2q"), s), purrvc::VoiceDsp::design (2, b ("hf") ? 15000 : 5000, f ("hg"), f ("hq"), s) };
         Path c; for (int i = 0; i <= 300; ++i) { const double fr = 20 * std::pow (1000.0, i / 300.0); double d = 0; if (! off) for (auto& k : cs) d += magDb (k, fr, s);
+            { static const int od[5] = { 1, 2, 4, 8, 16 }; if (b ("hpon")) { const double r = std::pow (fr / f ("hpf"), 2.0 * od[jlimit (0, 4, (int) f ("hps"))]); d += 10 * std::log10 (r / (1 + r) + 1e-12); }
+              if (b ("lpon")) { const double r = std::pow (fr / f ("lpf"), 2.0 * od[jlimit (0, 4, (int) f ("lps"))]); d += 10 * std::log10 (1 / (1 + r) + 1e-12); } }
             const float px = fx (fr), py = dy (jlimit (-18.0, 18.0, d)); if (i) c.lineTo (px, py); else c.startNewSubPath (px, py); }
         g.setColour (off ? col::inkDim.withAlpha (0.5f) : col::ink); g.strokePath (c, PathStrokeType (2.4f));
         const double z = purrvc::VoiceDsp::toneZ (f ("imp")); const purrvc::Coef t0 = purrvc::VoiceDsp::design (2, 3500, 3 * z, 0.6, s), t1 = purrvc::VoiceDsp::design (0, 220, -1.5 * z, 0.5, s);
@@ -436,7 +438,7 @@ public:
         {
             float s, ox; const auto a = dyxy (-70, -70, s, ox); const float inv = -70 + (e.position.x - ox) / s * 70, outv = -70 + (a.y - e.position.y) / s * 70;
             if (dragDyn == 1) set ("thr", jlimit (-64.0f, -4.0f, std::round (inv * 2) / 2));
-            else if (dragDyn == 3) set ("ethr", jlimit (-80.0f, -10.0f, std::round (inv * 2) / 2));
+            else if (dragDyn == 3) set ("ethr", jlimit (-80.0f, 0.0f, std::round (inv * 2) / 2));
             else { const float d = outv - f ("thr"); set ("ratio", d < 0.4f ? 20.0f : jlimit (1.0f, 20.0f, std::round ((0 - f ("thr")) / jmax (0.3f, d) * 10) / 10)); }
         }
     }
@@ -529,6 +531,9 @@ struct PurrVoiceEditor::Content : public Component
         add (L::pSave, "Save\nSave the sound as your own preset.", [this] { savePreset(); }); add (L::pMore, "More\nRename, delete, export, import, init.", [this] { moreMenu(); });
         add (L::bHelp, "Guide", [this] { guide(); }); add (L::bSet, "Settings", [this] { settings(); }); add (L::bAbout, "About & Support", [this] { about(); });
         for (int i = 0; i < (int) std::size (L::tabs); ++i) add (L::tabs[i].r, {}, [this, i] { setView (i); });
+        auto cycle = [this] (const char* id) { if (auto* p = proc.apvts.getParameter (id)) { const int v = ((int) p->convertFrom0to1 (p->getValue()) + 1) % 5; p->beginChangeGesture(); p->setValueNotifyingHost (p->convertTo0to1 ((float) v)); p->endChangeGesture(); } repaint(); };
+        add (L::hpsB, "High pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("hps"); });
+        add (L::lpsB, "Low pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("lps"); });
         setWantsKeyboardFocus (true);
     }
     ~Content() override { setLookAndFeel (nullptr); }
@@ -562,6 +567,9 @@ struct PurrVoiceEditor::Content : public Component
           for (int i = 0; i < 24; ++i) { const bool on = gr >= (float) i + 0.5f; g.setColour ((i >= 16 ? col::cR : i >= 6 ? col::cAcc : col::cL).withAlpha (on ? 1.0f : 0.15f)); g.fillRect (r.getX() + 6 + (float) i * bw, r.getY() + 8, bw - 1.5f, 16.0f); }
           for (int d : { 0, 3, 6, 12, 18, 24 }) text (g, String (d), r.getX() + 6 + (float) d * bw, r.getBottom() - 6, col::inkDim, Justification::horizontallyCentred, 9.5f);
           const float br = mEg <= 0.2f ? 0.1f : mEg < 5 ? 0.45f : 1.0f; g.setColour (col::cAcc.withAlpha (br)); g.fillEllipse (r.getRight() - 26, r.getY() + 9, 16, 16); }
+        { static const char* sl[5] = { "6 dB/OCT", "12 dB/OCT", "24 dB/OCT", "48 dB/OCT", "96 dB/OCT" }; int k = 0;
+          for (auto r0 : { L::hpsB, L::lpsB }) { const auto r = rf (r0); g.setColour (Colour (0xff101115)); g.fillRoundedRectangle (r, 3); g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1.0f);
+            g.setColour (col::cAcc); g.setFont (monoFont (11.5f)); g.drawText (sl[jlimit (0, 4, (int) f (k ? "lps" : "hps"))], r, Justification::centred, false); ++k; } }
         paintVU (g); paintMeters (g); paintRo (g);
         g.setColour (col::inkDim); g.setFont (labelFont (12.0f, true, 0.15f)); g.drawText ("WINDOW " + String (roundToInt ((float) owner.getWidth() / kDefaultW * 100)) + " %", rf (L::sizeT).expanded (20, 2), Justification::centred, false);
         { AttributedString a; a.append ("STUDIO 87", labelFont (12.5f, true, 0.12f), col::ink); a.append (String::fromUTF8 (" \xc2\xb7 PURRR VOICE CHANNEL V") + JucePlugin_VersionString, labelFont (12.5f, false, 0.12f), col::inkDim);
@@ -620,7 +628,7 @@ struct PurrVoiceEditor::Content : public Component
         if (i > mIn || now - tIn > 2000) { mIn = i; tIn = now; } if (o > mOut || now - tOut > 2000) { mOut = o; tOut = now; }
         mVu += (db (lv.rms.load()) - mVu) * 0.33f; mGr = lv.gr.load(); mEg = lv.eg.load(); mDg = lv.dgr.load();
         display.tick();
-        for (auto r : { L::cvGR, L::cvVU, L::cvM, L::ro, L::gTot, L::settleB, L::settleT }) repaint (ri (r).expanded (32, 4));
+        for (auto r : { L::cvGR, L::cvVU, L::cvM, L::ro, L::gTot, L::settleB, L::settleT, L::hpsB, L::lpsB }) repaint (ri (r).expanded (32, 4));
         if (proc.presetName != shownName) { shownName = proc.presetName; repaint (ri (L::pName)); }
     }
     void mouseDoubleClick (const MouseEvent& e) override { if (e.x < 26 || e.x > L::W - 26) owner.resetZoom(); }

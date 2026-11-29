@@ -32,7 +32,7 @@ void PurrVoiceProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples(), nin = getTotalNumInputChannels(), nout = getTotalNumOutputChannels();
     if (n <= 0) return;
-    pvc::toEngine (apvts, dsp->T);
+    pvc::toEngine (apvts, dsp->T); dsp->T.mono = nout < 2;   // no width on a mono output
     if (jumpVoltage) { dsp->setTubeK (dsp->T.tvoltHigh ? 1.0 : 0.0); jumpVoltage = false; }
     float* L = buffer.getWritePointer (0);
     float* R = nout > 1 ? buffer.getWritePointer (1) : L;

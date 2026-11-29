@@ -41,7 +41,7 @@ inline juce::String formatValue (const juce::String& id, float v)
     if (id == "ethr") return v <= -79.5f ? "OFF" : fmtDb (v);
     if (id == "erange") return "-" + juce::String (juce::roundToInt (v)) + " dB";
     if (id == "ds") { const float d = v / 100, cp = d <= 0.25f ? 24 * d : d <= 0.75f ? 6 + 16 * (d - 0.25f) : 14 + 24 * (d - 0.75f); return v < 1 ? juce::String ("OFF") : "-" + juce::String (cp, 1) + " dB"; }
-    if (id == "dsf" || id == "m1f" || id == "m2f") return fmtHz (v);
+    if (id == "dsf" || id == "m1f" || id == "m2f" || id == "hpf" || id == "lpf") return fmtHz (v);
     if (id == "lq" || id == "m1q" || id == "m2q" || id == "hq") return "Q " + juce::String (v, 2);
     if (id == "out") return v <= -59.5f ? juce::String ("-inf") : fmtDb (v);
     return juce::String (v, 2);
@@ -54,7 +54,7 @@ inline std::vector<KnobDef> knobDefs()
     return {
         { "gpos", "Gain", linR (0, 100, 0.5f), 0, "Mic preamp gain, 0 to +60 dB. It drives the tube: more gain, more tube character, like the hardware." },
         { "imp", "Impedance", logR (150, 3400), 1200, "Input impedance as a tone control (our own modelling): low = darker and fuller, high = brighter and leaner." },
-        { "tvoice", "Voicing", linR (0, 300, 1), 100, "How strong each tube's own character is. 100 % = the tube's base voicing, 0 % = neutral, above 100 % adds low-mid body and presence bite, 300 % = extreme." },
+        { "tvoice", "Voicing", linR (0, 300, 1), 100, "How strong each tube's own character is. 100 % = the tube's base voicing, 0 % = neutral. Above 100 % it also adds body, presence, air, sparkle (new high harmonics) and stereo width with a light detune. The width sits in the sides only, so mono stays the same. 300 % = extreme." },
         { "tcol", "Colour", linR (0, 100, 1), 50, "Tube colour, from angelic to nasty, at any level. Up to about 50 % it adds warm even harmonics; above that more and more grit, and 100 % is heavy, fuzzy and aggressive." },
         { "tvar", "Variation", linR (0, 100, 1), 30, "How different the tubes sound from each other. 0 % = almost alike, 30 % = a clear difference, 100 % = five times the voicing difference (extreme)." },
         { "thr", "Threshold", linR (-64, -4, 0.5f), -20, "Compressor threshold." },
@@ -63,7 +63,7 @@ inline std::vector<KnobDef> knobDefs()
         { "att", "Attack", logR (0.05f, 100), 10, "Compressor attack. The hardware range starts at 0.25 ms (dot on the scale)." },
         { "rel", "Release", logR (0.1f, 3000), 400, "Compressor release. HW range limits it to the hardware's 100 ms to 3 s." },
         { "dsf", "De-ess Hz", logR (2000, 15000), 6000, "De-esser frequency." },
-        { "ethr", "Exp./gate thresh.", linR (-80, -10, 0.5f), -80, "Expander or gate threshold. Fully left is OFF, like the unit." },
+        { "ethr", "Exp./gate thresh.", linR (-80, 0, 0.5f), -80, "The expander or gate turns the sound down when it is quieter than this level (the level coming into the plugin, so Gain does not move it). Nothing happens while the sound stays louder: raise it until the GR meter moves. Expand is gentle (1:1.5); Gate cuts by the Range. Fully left is OFF, like the unit." },
         { "erange", "Range", linR (0, 80, 1), 60, "How far the expander or gate turns the signal down." },
         { "erel", "Release", logR (0.1f, 2000), 40, "Expander or gate release." },
         { "itrim", "Input trim", linR (-18, 18, 0.1f), 0, "Level into the dynamics block (plugin extra)." },
@@ -79,6 +79,8 @@ inline std::vector<KnobDef> knobDefs()
         { "m2q", "Mid-2 Q", logR (0.3f, 5), 0.9f, "Mid-2 bandwidth (plugin extra)." },
         { "hg", "High", linR (-15, 15, 0.1f), 0, "High shelf gain." },
         { "hq", "High slope", logR (0.3f, 2), 0.7f, "High shelf slope (plugin extra)." },
+        { "hpf", "High pass freq", logR (20, 1000), 80, "Corner frequency of the high-pass filter (plugin extra)." },
+        { "lpf", "Low pass freq", logR (1000, 20000), 12000, "Corner frequency of the low-pass filter (plugin extra)." },
         { "out", "Output level", outR(), 0, "Gain after the processing. Fully left is off (-inf), the centre is 0 dB, fully right is +20 dB." },
     };
 }
@@ -86,6 +88,8 @@ struct BoolDef { const char* id; const char* name; bool def; const char* tip; };
 inline std::vector<BoolDef> boolDefs()
 {
     return {
+        { "hpon", "High pass", false, "High-pass filter (plugin extra): removes everything below the frequency. Sits right after the preamp." },
+        { "lpon", "Low pass", false, "Low-pass filter (plugin extra): removes everything above the frequency. Sits right after the preamp." },
         { "pad", "Pad -20", false, "-20 dB before the preamp for loud sources." },
         { "ph", "Invert", false, "Polarity invert." },
         { "lc", "Low cut", false, "100 Hz low cut, 6 dB per octave." },
@@ -116,6 +120,9 @@ inline APVTS::ParameterLayout makeLayout()
     for (auto& b : boolDefs()) L.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { b.id, 1 }, b.name, b.def));
     juce::StringArray tubes; for (auto* n : purrvc::kTubeNames) tubes.add (n);
     L.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "tube", 1 }, "Tube", tubes, purrvc::kTubeAx7));
+    const juce::StringArray slopes { "6 dB/oct", "12 dB/oct", "24 dB/oct", "48 dB/oct", "96 dB/oct" };
+    L.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "hps", 1 }, "High pass slope", slopes, 1));
+    L.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "lps", 1 }, "Low pass slope", slopes, 1));
     return L;
 }
 
@@ -132,6 +139,7 @@ inline void toEngine (const APVTS& s, purrvc::Params& T)
     T.thr = f ("thr"); T.ratio = f ("ratio"); T.att = f ("att"); T.rel = b ("hwr") ? juce::jlimit (100.0, 3000.0, f ("rel")) : juce::jmin (1000.0, f ("rel"));
     T.arel = b ("arel"); T.itrim = f ("itrim"); T.makeup = f ("makeup"); T.amk = b ("amk"); T.mix = f ("mix"); T.lim = b ("lim");
     T.ds = f ("ds"); T.dsf = f ("dsf"); T.ethr = f ("ethr"); T.eon = T.ethr > -79.5; T.gate = b ("emode"); T.erange = f ("erange"); T.erel = f ("erel");
+    T.hpon = b ("hpon"); T.hpf = f ("hpf"); T.hps = (int) f ("hps"); T.lpon = b ("lpon"); T.lpf = f ("lpf"); T.lps = (int) f ("lps");
     T.out = f ("out"); T.byp = ! b ("power"); T.delta = false; T.match = false;
     // fixed values (the faceplate trims these controls, same as the mockup's FIXED list)
     T.erat = 1.5; T.eatt = 1; T.ehold = 0; T.ehys = 4; T.ekhp = 80; T.eklp = 20000; T.elook = false;
