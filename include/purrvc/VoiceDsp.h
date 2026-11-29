@@ -109,7 +109,7 @@ public:
         detR = std::exp(-1 / (0.0015 * sr)); lcCoef = std::exp(-2 * PI * 100 / sr); swA = 1 - std::exp(-1 / (0.004 * sr));
         bmA = 1 - std::exp(-1 / (0.008 * sr)); dkA = 1 - std::exp(-1 / (0.005 * sr)); smA = 1 - std::exp(-SUB / (0.02 * sr)); kA = 1 - std::exp(-SUB / (5.5 * sr));
         lrc = 1 - std::exp(-1 / (0.08 * sr)); sgK = 1 - std::exp(-1 / (0.05 * sr));
-        emA = 1 - std::pow(1 - 0.0015, 48000 / sr); ceR = std::pow(0.9997, 48000 / sr); dcR = std::pow(0.9995, 48000 / sr);
+        emA = 1 - std::pow(1 - 0.0015, 48000 / osr); ceR = std::pow(0.9997, 48000 / osr); dcR = std::pow(0.9995, 48000 / sr);
         for (int q = 1; q <= 3; q++) { double t = q / 4.0, sm = 0; for (int k = -3; k <= 4; k++) { double x = k - t, sn = std::fabs(x) < 1e-9 ? 1 : std::sin(PI * x) / (PI * x), w = 0.5 + 0.5 * std::cos(PI * x / 4.5); TPC[q - 1][k + 3] = sn * w; sm += sn * w; } for (int k = 0; k < 8; k++) TPC[q - 1][k] /= sm; }
         curId = kTubeAx7; nxtId = -1;   // like the mockup: starts on Gold Cat and glides to T.tube in 30 ms tw = 0; tubeK = 0; kEff = 0; lastKE = -1; pendB = true;
         reset();
@@ -175,11 +175,8 @@ public:
                     ci.sg += (std::fabs(v) - ci.sg) * sgK; v /= 1 + 2 * sagA * c[VM] * ci.sg;
                     ci.u1.push(v); double ua = 2 * ci.u1.dot(H1); ci.u1.push(0); double ub = 2 * ci.u1.dot(H1);
                     for (int r = 0; r < 2; r++) { double w = r ? ub : ua; ci.u2.push(w); double p0 = 2 * ci.u2.dot(H2); ci.u2.push(0); double p1 = 2 * ci.u2.dot(H2);
-                        ci.d2.push(tubeStage(ci, p0)); double back = ci.d2.dot(H2); ci.d2.push(tubeStage(ci, p1)); if (r) ub = back; else ua = back; }
+                        ci.d2.push(colourStage(ci, tubeStage(ci, p0))); double back = ci.d2.dot(H2); ci.d2.push(colourStage(ci, tubeStage(ci, p1))); if (r) ub = back; else ua = back; }
                     ci.d1.push(ua); v = ci.d1.dot(H1); ci.d1.push(ub);
-                    double tmE = c[CC] * v * v / (std::fabs(v) + 0.02); ci.em += (tmE - ci.em) * emA; v += tmE - ci.em;
-                    double avS = std::fabs(v), ceN = ci.ce; ceN = avS > ceN ? avS : ceN * ceR; ci.ce = ceN;
-                    if (c[GT2] > 0.001) { double ySat = ceN * std::tanh(v / (0.35 * ceN + 1e-9)); v += c[GT2] * (ySat - v); }
                     v = detail::bqs(vc[3], ci.vz + 6, detail::bqs(vc[2], ci.vz + 4, detail::bqs(vc[1], ci.vz + 2, detail::bqs(vc[0], ci.vz, v))));
                     double dcy = v - ci.dcx + dcR * ci.dcy; ci.dcx = v; ci.dcy = dcy; v = dcy;
                     ci.lc = (1 - lcCoef) * v + lcCoef * ci.lc; v = v - lcm * ci.lc;
@@ -290,6 +287,12 @@ private:
     double tubeStage(Ch& ci, double v) { double xd = v - ci.xp, y, Fv = fmixF(v), Fp = wChg ? fmixF(ci.xp) : ci.fp;
         if (std::fabs(xd) > 1e-5) y = (Fv - Fp) / xd; else y = fmixf((v + ci.xp) / 2);
         ci.xp = v; ci.fp = Fv; ci.lp += osA * (y - ci.lp); return ci.lp; }
+    // Colour (even harmonics, then a peak-envelope saturator). Runs inside the 4x oversampled block so its harmonics do not fold back.
+    double colourStage(Ch& ci, double v) {
+        double tmE = c[CC] * v * v / (std::fabs(v) + 0.02); ci.em += (tmE - ci.em) * emA; v += tmE - ci.em;
+        double avS = std::fabs(v), ceN = ci.ce; ceN = avS > ceN ? avS : ceN * ceR; ci.ce = ceN;
+        if (c[GT2] > 0.001) { double ySat = ceN * std::tanh(v / (0.35 * ceN + 1e-9)); v += c[GT2] * (ySat - v); }
+        return v; }
     double eq(Ch& ci, double v) { for (int b = 0; b < 4; b++) v = detail::bqs(eqc[b], ci.z + b * 2, v); return v; }
     static double smax(double a, double b) { return 0.5 * (a + b + std::sqrt((a - b) * (a - b) + 1e-4)); }
     double kf(double v, double* z) const { double y = KS1[0] * v + z[0]; z[0] = KS1[1] * v - KS1[3] * y + z[1]; z[1] = KS1[2] * v - KS1[4] * y;

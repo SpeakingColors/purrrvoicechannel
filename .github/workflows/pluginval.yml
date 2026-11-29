@@ -23,6 +23,8 @@ jobs:
           cmake --build build --parallel 4
       - name: Engine parity with the mockup (node) and render tool
         run: node tests/parity.mjs build/pvc_render
+      - name: Alias audit of the compiled engine
+        run: pip install numpy && python3 tests/alias.py build/pvc_render
       - name: Run pluginval
         timeout-minutes: 20
         shell: bash

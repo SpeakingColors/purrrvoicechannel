@@ -321,7 +321,7 @@ body { user-select:none; -webkit-user-select:none; } textarea, input, select { u
         
       </div>
     </section>
-    <footer class="foot"><span><b>Studio 87</b> &middot; Purrr Voice Channel v0.9.3 design mockup</span><span id="sizeT" data-tip="Window size. Drag any edge or corner of the plugin to resize it; the shape stays the same. Double-click here for 100 %.">Window 100 %</span><span></span></footer>
+    <footer class="foot"><span><b>Studio 87</b> &middot; Purrr Voice Channel v0.9.4 design mockup</span><span id="sizeT" data-tip="Window size. Drag any edge or corner of the plugin to resize it; the shape stays the same. Double-click here for 100 %.">Window 100 %</span><span></span></footer>
   </div>
   <div class="cheek r"></div>
 </div>
@@ -762,13 +762,15 @@ function VoiceDSP(sr) {
     if (lI > -60 && lO > -60) { var of = Math.max(-24, Math.min(24, lO - lI)); LB.off += (of - LB.off) * offA; }
     st.shIn = lI; st.shOut = lO; st.off = LB.off;
   }
+  /* Colour: even harmonics, then a peak-envelope saturator. Runs inside the 4x oversampled block so its harmonics do not fold back. */
+  function colourStage(ci, v) { var tmE = c.cc * v * v / (Math.abs(v) + 0.02); ci.em = (ci.em || 0); ci.em += (tmE - ci.em) * emA; v += tmE - ci.em; var avS = Math.abs(v), ceN = ci.ce || 0; ceN = avS > ceN ? avS : ceN * ceR; ci.ce = ceN; if (c.gt2 > 0.001) { var ySat = ceN * Math.tanh(v / (0.35 * ceN + 1e-9)); v += c.gt2 * (ySat - v); } return v; }
   function tubeStage(ci, v) { var xd = v - ci.xp, y, Fv = fmixF(v), Fp = wChg ? fmixF(ci.xp) : ci.fp;
     if (Math.abs(xd) > 1e-5) y = (Fv - Fp) / xd; else y = fmixf((v + ci.xp) / 2);
     ci.xp = v; ci.fp = Fv; ci.lp += osA * (y - ci.lp); return ci.lp; }
   function bqs(q, z, o, v) { var y = q[0] * v + z[o]; z[o] = q[1] * v - q[3] * y + z[o + 1]; z[o + 1] = q[2] * v - q[4] * y; return y; }
   function eq(ci, v) { for (var b = 0; b < 4; b++) v = bqs(eqc[b], ci.z, b * 2, v); return v; }
   function smax(a, b) { return 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + 1e-4)); }
-  var emA = 1 - Math.pow(1 - 0.0015, 48000 / sr), ceR = Math.pow(0.9997, 48000 / sr), dcR = Math.pow(0.9995, 48000 / sr);
+  var emA = 1 - Math.pow(1 - 0.0015, 48000 / osr), ceR = Math.pow(0.9997, 48000 / osr), dcR = Math.pow(0.9995, 48000 / sr);
   var smMix = 1, smDsw = 0, smDsl = 0, x = [0, 0], x0 = [0, 0], yy = [0, 0], oy = [0, 0];
   function process(iL, iR, oL, oR, n) {
     var pkIL = 0, pkIR = 0, pkOL = 0, pkOR = 0, rms = 0, grMax = 0, egMax = 0, dgMax = 0, s, e, ci, ii = [iL, iR], oo = [oL, oR];
@@ -787,8 +789,8 @@ function VoiceDSP(sr) {
           ci.sg += (Math.abs(v) - ci.sg) * sgK; v /= 1 + 2 * sagA * c.vm * ci.sg;
           push(ci.u1, 47, v); var ua = 2 * dot(ci.u1, H1); push(ci.u1, 47, 0); var ub = 2 * dot(ci.u1, H1), r;
           for (r = 0; r < 2; r++) { var w = r ? ub : ua; push(ci.u2, 17, w); var p0 = 2 * dot(ci.u2, H2); push(ci.u2, 17, 0); var p1 = 2 * dot(ci.u2, H2);
-            push(ci.d2, 17, tubeStage(ci, p0)); var back = dot(ci.d2, H2); push(ci.d2, 17, tubeStage(ci, p1)); if (r) ub = back; else ua = back; }
-          push(ci.d1, 47, ua); v = dot(ci.d1, H1); push(ci.d1, 47, ub); var tmE = c.cc * v * v / (Math.abs(v) + 0.02); ci.em = (ci.em || 0); ci.em += (tmE - ci.em) * emA; v += tmE - ci.em; var avS = Math.abs(v), ceN = ci.ce || 0; ceN = avS > ceN ? avS : ceN * ceR; ci.ce = ceN; if (c.gt2 > 0.001) { var ySat = ceN * Math.tanh(v / (0.35 * ceN + 1e-9)); v += c.gt2 * (ySat - v); }
+            push(ci.d2, 17, colourStage(ci, tubeStage(ci, p0))); var back = dot(ci.d2, H2); push(ci.d2, 17, colourStage(ci, tubeStage(ci, p1))); if (r) ub = back; else ua = back; }
+          push(ci.d1, 47, ua); v = dot(ci.d1, H1); push(ci.d1, 47, ub);
           v = bqs(vc[3], ci.vz, 6, bqs(vc[2], ci.vz, 4, bqs(vc[1], ci.vz, 2, bqs(vc[0], ci.vz, 0, v))));
           var dcy = v - ci.dcx + dcR * ci.dcy; ci.dcx = v; ci.dcy = dcy; v = dcy;
           ci.lc = (1 - lcCoef) * v + lcCoef * ci.lc; v = v - c.lcm * ci.lc;
