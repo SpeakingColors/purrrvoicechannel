@@ -2,7 +2,7 @@
 #pragma once
 namespace pvc::layout {
 struct R { int x, y, w, h; };
-constexpr int W = 2200, H = 960;
+constexpr int W = 2200, H = 927;
 struct Knob { const char* id; R r, v; unsigned col; bool big; };
 struct Led { const char* id; R r; bool mini; const char* txt; };
 struct Sw { const char* id; R r, lu, ru; };
@@ -102,11 +102,9 @@ constexpr R tRate = { 286, 533, 26, 14 };
 constexpr R tDots = { 316, 534, 48, 12 };
 constexpr R settleB = { 241, 726, 102, 4 };
 constexpr R settleT = { 240, 711, 104, 12 };
-constexpr R sizeT = { 1228, 934, 86, 14 };
 constexpr R hint = { 45, 120, 2110, 364 };
 constexpr R hpsB = { 1718, 823, 78, 22 };
 constexpr R lpsB = { 2015, 823, 78, 22 };
 constexpr R tubeSel = { 220, 551, 144, 21 };
-constexpr R foot = { 44, 934, 342, 14 };
 constexpr R tLine = { 220, 576, 144, 27 };
 }

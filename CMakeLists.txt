@@ -32,7 +32,7 @@ if(PVC_BUILD_PLUGIN)
     ICON_BIG assets/icon.png
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
-  juce_add_binary_data(PvcAssets SOURCES assets/ui/faceplate.png assets/fonts/BarlowCondensed-SemiBold.ttf assets/fonts/BarlowCondensed-Bold.ttf assets/fonts/JetBrainsMono-Regular.ttf)
+  juce_add_binary_data(PvcAssets SOURCES assets/ui/faceplate.png assets/wood/wood-left.jpg assets/wood/wood-right.jpg assets/fonts/BarlowCondensed-SemiBold.ttf assets/fonts/BarlowCondensed-Bold.ttf assets/fonts/JetBrainsMono-Regular.ttf)
   target_sources(PurrrVoiceChannel PRIVATE src/PluginProcessor.cpp src/PluginEditor.cpp)
   target_include_directories(PurrrVoiceChannel PRIVATE include src)
   target_compile_definitions(PurrrVoiceChannel PUBLIC

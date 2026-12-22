@@ -1315,21 +1315,6 @@
    "letter": "E"
   },
   {
-   "label": "Window size read-out",
-   "tip": "Window size. Drag any edge or corner of the plugin to resize it; the shape stays the same. Double-click here for 100 %.",
-   "kind": "display",
-   "cls": "",
-   "section": "",
-   "id": "sizeT",
-   "r": [
-    1227.836181640625,
-    929.621826171875,
-    78.896484375,
-    13.694580078125
-   ],
-   "letter": "F"
-  },
-  {
    "label": "Loudness readout",
    "tip": "Integrated loudness in LUFS (ITU BS.1770, gated) of the unprocessed input and the processed output since you pressed Play, and the matched offset in dB. Click to reset the measurement.",
    "kind": "display",
@@ -1342,7 +1327,7 @@
     112.015625,
     20
    ],
-   "letter": "G"
+   "letter": "F"
   },
   {
    "label": "Preview rig label",
@@ -1357,7 +1342,7 @@
     72.84375,
     13.75
    ],
-   "letter": "H"
+   "letter": "G"
   }
  ],
  "sections": [
@@ -1410,7 +1395,7 @@
  "H": 1100,
  "dialogs": {
   "Guide": "QUICK GUIDE\nSIGNAL PATH\n\nInput, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor with de-esser, the EQ (if set to post) and the output level.\n\nVIEWS\nEQ: drag the four dots. Double-click a dot to flatten it.\nDynamics: drag the threshold, the ratio end and the expander or gate dot.\nTube: see what the tube does at your level: curve, harmonics, bandwidth.\nGR history, Signal flow, Recall notes.\nTUBES\nTen cat tubes on three tube types, from Clean to Heavy; Variation sets how different they are. The Colour knob scales the effect from almost clean to the full voicing.\nTube voltage Normal adds warmth; High gives more gain and headroom. The change settles over 10 to 20 seconds.\nSTART HERE\nPress Play, pick a preset, raise Gain to push the tube, and judge by ear.\nUse Compare: bypass to hear what changed.\nCLOSE",
-  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
+  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel v0.9.6 by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
   "Settings": "SETTINGS\nInfo bubbles after 1 s of hovering\nON\nEco mode (fewer screen updates, less CPU; audio is not affected)\nOFF\nLook (colour theme)\nPurrOne (dark, default)\nNeon Navy\nPurple Soda Pop\n\nDrawing stops by itself when this tab is not in front. Audio, automation and MIDI keep running in the real plugin.\n\nCLOSE"
  },
  "views": [

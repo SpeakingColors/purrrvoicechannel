@@ -515,6 +515,8 @@ struct PurrVoiceEditor::Content : public Component
     {
         setLookAndFeel (&laf);
         face = ImageCache::getFromMemory (BinaryData::faceplate_png, BinaryData::faceplate_pngSize);
+        // the walnut wood cheeks of the suite (same files as cat-ui assets/wood, see catui::drawWoodCheeks)
+        woodL = ImageCache::getFromMemory (BinaryData::woodleft_jpg, BinaryData::woodleft_jpgSize); woodR = ImageCache::getFromMemory (BinaryData::woodright_jpg, BinaryData::woodright_jpgSize);
         for (auto& k : L::knobs) if (auto* prm = proc.apvts.getParameter (k.id)) addAndMakeVisible (knobs.add (new KnobW (*prm, k, proc.bubbles)));
         for (auto& l : L::leds) if (auto* prm = proc.apvts.getParameter (String (l.id) == "byp" ? "power" : l.id)) addAndMakeVisible (leds.add (new LedW (*prm, l, proc.bubbles)));
         for (int i = 0; i < (int) std::size (L::sws); ++i)
@@ -545,6 +547,8 @@ struct PurrVoiceEditor::Content : public Component
     {
         g.setImageResamplingQuality (Graphics::highResamplingQuality);
         g.drawImage (face, Rectangle<float> (0, 0, (float) L::W, (float) L::H));
+        g.drawImage (woodL, Rectangle<float> (0, 0, (float) kCheek, (float) L::H)); g.drawImage (woodR, Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) L::H));
+        g.setColour (Colours::black.withAlpha (0.6f)); g.drawRect (Rectangle<float> (0, 0, (float) kCheek, (float) L::H), 1.0f); g.drawRect (Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) L::H), 1.0f);
         // active tab
         static const char* tn[] = { "EQ", "DYNAMICS", "TUBE", "GR HISTORY", "SIGNAL FLOW", "RECALL NOTES" };
         { const auto r = rf (L::tabs[view].r); g.setColour (Colour (0xff0d2622)); g.fillRoundedRectangle (r, 2); g.setColour (col::cL); g.drawRoundedRectangle (r.reduced (0.5f), 2, 1.0f);
@@ -571,9 +575,6 @@ struct PurrVoiceEditor::Content : public Component
           for (auto r0 : { L::hpsB, L::lpsB }) { const auto r = rf (r0); g.setColour (Colour (0xff101115)); g.fillRoundedRectangle (r, 3); g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1.0f);
             g.setColour (col::cAcc); g.setFont (monoFont (11.5f)); g.drawText (sl[jlimit (0, 4, (int) f (k ? "lps" : "hps"))], r, Justification::centred, false); ++k; } }
         paintVU (g); paintMeters (g); paintRo (g);
-        g.setColour (col::inkDim); g.setFont (labelFont (12.0f, true, 0.15f)); g.drawText ("WINDOW " + String (roundToInt ((float) owner.getWidth() / kDefaultW * 100)) + " %", rf (L::sizeT).expanded (20, 2), Justification::centred, false);
-        { AttributedString a; a.append ("STUDIO 87", labelFont (12.5f, true, 0.12f), col::ink); a.append (String::fromUTF8 (" \xc2\xb7 PURRR VOICE CHANNEL V") + JucePlugin_VersionString, labelFont (12.5f, false, 0.12f), col::inkDim);
-          a.draw (g, rf (L::foot).withWidth (500).expanded (0, 2)); }
     }
     void paintVU (Graphics& g)
     {
@@ -631,7 +632,7 @@ struct PurrVoiceEditor::Content : public Component
         for (auto r : { L::cvGR, L::cvVU, L::cvM, L::ro, L::gTot, L::settleB, L::settleT, L::hpsB, L::lpsB }) repaint (ri (r).expanded (32, 4));
         if (proc.presetName != shownName) { shownName = proc.presetName; repaint (ri (L::pName)); }
     }
-    void mouseDoubleClick (const MouseEvent& e) override { if (e.x < 26 || e.x > L::W - 26) owner.resetZoom(); }
+    void mouseDoubleClick (const MouseEvent& e) override { if (e.x < kCheek || e.x > L::W - kCheek) owner.resetZoom(); }
     bool keyPressed (const KeyPress& k) override
     {
         const auto c = k.getTextCharacter(); if (c >= '1' && c <= '6') { setView (c - '1'); return true; }
@@ -729,7 +730,7 @@ struct PurrVoiceEditor::Content : public Component
             });
     }
 
-    PurrVoiceEditor& owner; PurrVoiceProcessor& proc; LaF laf; Image face; Display display;
+    PurrVoiceEditor& owner; PurrVoiceProcessor& proc; LaF laf; Image face, woodL, woodR; static constexpr int kCheek = 30; Display display;
     OwnedArray<KnobW> knobs; OwnedArray<LedW> leds; OwnedArray<SwitchW> sws; OwnedArray<HitButton> hits; ComboBox tubeBox; std::unique_ptr<ComboBoxParameterAttachment> tubeAttach;
     std::unique_ptr<FileChooser> chooser; int view = 0; String shownName;
     float mAl = -90, mAr = -90, mPl = -90, mPr = -90, mIn = -90, mOut = -90, mVu = -90, mGr = 0, mEg = 0, mDg = 0; double tPl = 0, tPr = 0, tIn = 0, tOut = 0;
@@ -758,6 +759,6 @@ void PurrVoiceEditor::resized()
     content->setTransform (AffineTransform::scale (s)); content->setBounds (0, 0, L::W, L::H);
     if (border) { border->setBounds (getLocalBounds()); border->toFront (false); }
     if (corner) { corner->setBounds (getWidth() - 18, getHeight() - 18, 18, 18); corner->toFront (false); }
-    proc.editorWidth = getWidth(); content->repaint (ri (L::sizeT).expanded (20, 4));
+    proc.editorWidth = getWidth();
 }
 void PurrVoiceEditor::timerCallback() { content->tick(); }

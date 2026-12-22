@@ -24,10 +24,9 @@ JS_IDS = r"""() => {
     const l = s.querySelector('.l u'), r = s.querySelector('.r u');
     out.sws.push({ id: rec[0], r: R(b), lu: l ? R(l) : null, ru: r ? R(r) : null, lt: R(s.querySelector('.l em')), rt: R(s.querySelector('.r em')), ls: s.querySelector('.l em').textContent, rs: s.querySelector('.r em').textContent }); });
   window.setParam = orig;
-  const ids = ['pPrev', 'pName', 'pNext', 'pSave', 'pMore', 'bHelp', 'bSet', 'bAbout', 'disp', 'cvGR', 'cvVU', 'cvM', 'ro', 'gTot', 'tRate', 'tDots', 'settleB', 'settleT', 'sizeT', 'cvGT', 'hint', 'hpsB', 'lpsB'];
+  const ids = ['pPrev', 'pName', 'pNext', 'pSave', 'pMore', 'bHelp', 'bSet', 'bAbout', 'disp', 'cvGR', 'cvVU', 'cvM', 'ro', 'gTot', 'tRate', 'tDots', 'settleB', 'settleT', 'cvGT', 'hint', 'hpsB', 'lpsB'];
   ids.forEach((i) => { const e = document.getElementById(i); if (e && vis(e)) out.el[i] = R(e); });
   const sel = document.getElementById('tubeSel'); if (sel) out.el.tubeSel = R(sel);
-  const ft = document.querySelector('.foot>span'); if (ft) out.el.foot = R(ft);
 
   const tl = document.getElementById('tLine'); if (tl) out.el.tLine = R(tl);
   out.tabs = [...document.querySelectorAll('[data-view]')].filter(vis).map((t) => ({ v: t.dataset.view, r: R(t) }));
