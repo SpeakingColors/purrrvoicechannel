@@ -60,7 +60,7 @@ async () => {
 def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = b.new_page(viewport={"width": 2200, "height": 1100})
+        pg = b.new_page(viewport={"width": 2200, "height": 1200})
         errs = []; pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
         pg.add_init_script(INIT)
         pg.goto(MOCK); pg.wait_for_timeout(1500)

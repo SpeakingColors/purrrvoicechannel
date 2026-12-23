@@ -22,7 +22,7 @@ Version 0.1, first plugin build. The window is the approved mockup (the faceplat
 - **EQ:** 4 bands, plus or minus 15 dB, pre or post dynamics, per-band Q.
 - **Filters:** high-pass and low-pass with a frequency knob and a slope button, 6 to 96 dB per octave.
 - **Voicing:** above 100 % adds body, presence, air, sparkle and mono-safe stereo width with a light detune.
-- **Window:** everything opens inside the plugin window, resizable from every side, three colour looks, info bubbles.
+- **Window:** everything opens inside the plugin window, resizable from every side, three text sizes, three colour looks, info bubbles.
 - **Checking:** gain reduction history, VU and peak meters with a dB scale (the mockup also has before and after with level match).
 
 ## Manual

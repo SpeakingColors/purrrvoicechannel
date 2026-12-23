@@ -12,10 +12,12 @@ public:
     void resized() override;
     void paint (juce::Graphics&) override {}
     void resetZoom();
+    int heightFor (int width) const;
     static constexpr int kDefaultW = 1540;   // 100 % = 70 % of the 2200 px design size (fits a 1080p screen)
     struct Content;
 private:
     void timerCallback() override;
+    void makeContent();
     PurrVoiceProcessor& proc;
     std::unique_ptr<Content> content;
     juce::ComponentBoundsConstrainer constrainer;

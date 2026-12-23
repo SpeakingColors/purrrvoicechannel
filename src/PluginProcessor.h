@@ -44,7 +44,8 @@ public:
     juce::String notes; int editorWidth = 0;
 
     // settings of the plugin itself, the same for every instance (not part of a preset or a project): info bubbles, eco mode, colour look
-    bool bubbles = true, eco = false; int look = 0;   // look: 0 PurrOne, 1 Neon Navy, 2 Purple Soda Pop
+    bool bubbles = true, eco = false;
+    static inline std::atomic<int> look { 0 }, text { 1 };   // shared by all open windows. look: 0 PurrOne, 1 Neon Navy, 2 Purple Soda Pop; text size: 0 Normal, 1 Large, 2 Extra large
     static juce::File settingsFile();
     void loadSettings(); void saveSettings() const;
 

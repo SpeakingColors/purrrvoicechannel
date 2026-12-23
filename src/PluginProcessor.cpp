@@ -96,11 +96,11 @@ juce::File PurrVoiceProcessor::settingsFile() { return presetDir().getSiblingFil
 void PurrVoiceProcessor::loadSettings()
 {
     if (auto x = juce::XmlDocument::parse (settingsFile())) if (x->hasTagName ("PurrrVoiceSettings"))
-    { bubbles = x->getBoolAttribute ("bubbles", true); eco = x->getBoolAttribute ("eco", false); look = juce::jlimit (0, 2, x->getIntAttribute ("look", 0)); }
+    { bubbles = x->getBoolAttribute ("bubbles", true); eco = x->getBoolAttribute ("eco", false); look = juce::jlimit (0, 2, x->getIntAttribute ("look", 0)); text = juce::jlimit (0, 2, x->getIntAttribute ("text", 1)); }
 }
 void PurrVoiceProcessor::saveSettings() const
 {
-    juce::XmlElement x ("PurrrVoiceSettings"); x.setAttribute ("bubbles", bubbles); x.setAttribute ("eco", eco); x.setAttribute ("look", look);
+    juce::XmlElement x ("PurrrVoiceSettings"); x.setAttribute ("bubbles", bubbles); x.setAttribute ("eco", eco); x.setAttribute ("look", look.load()); x.setAttribute ("text", text.load());
     settingsFile().getParentDirectory().createDirectory(); x.writeTo (settingsFile());
 }
 

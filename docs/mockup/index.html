@@ -251,6 +251,25 @@ body { user-select:none; -webkit-user-select:none; } textarea, input, select { u
 .tbk { display:flex; gap:8px; align-items:center; justify-content:space-between; } .tbk .kw { display:grid; grid-template-columns:auto auto; grid-template-areas:"k l" "k v"; align-items:center; column-gap:6px; width:auto; } .tbk .kw .knob { grid-area:k; transform:scale(.7); margin:-8px -6px; } .tbk .kw .kl { grid-area:l; text-align:left; } .tbk .kw .kv { grid-area:v; }
 .tline { font-size:13px; } .tline b { color:var(--ink); letter-spacing:.06em; } .tline small { font-size:10px; color:var(--ink-dim); letter-spacing:.04em; margin-left:4px; }
 .lufs { display:flex; gap:8px; align-items:baseline; font-family:var(--f-num); font-size:11px; color:var(--ink-dim); cursor:pointer; border:1px solid var(--line); border-radius:3px; padding:3px 7px; background:var(--disp); } .lufs b { color:var(--ink); font-weight:500; } .lufs i { font-style:normal; font-size:9px; opacity:.7; }
+
+/* ---- text size (Settings): 0 Normal, 1 Large, 2 Extra large. setText() scales every font rule and the displays; here the panels make room. The width stays, the window gets taller ---- */
+#win { height:var(--winH,927px); } .unit { height:var(--winH,927px); }
+html[data-ts] .kl, html[data-ts] .trow .tabs button { letter-spacing:.06em; } html[data-ts] .sec > h3 small, html[data-ts] .sec .xk .kl, html[data-ts] .ledb, html[data-ts] .sw > b { letter-spacing:.02em; }
+html[data-ts] .cn .db, html[data-ts] .cn .l2 { display:none; } html[data-ts] .sec > h3 small { white-space:nowrap; } html[data-ts] .sec .kw { align-content:start; row-gap:0; }
+html[data-ts] .ledb::after { width:40px; height:21px; border-radius:11px; } html[data-ts] .ledb.mini::after { width:30px; height:16px; border-radius:8px; }
+html[data-ts] .sec .xk .kw { width:66px; } html[data-ts] .sec .xk .knob { transform:scale(.86); margin:-1px 0 1px; } html[data-ts] .slp { width:92px; padding:6px 0; } html[data-ts] .kw .kv { white-space:nowrap; }
+html[data-ts] #sEq .qk .kw { width:100px; } html[data-ts] .tbi { padding-top:0; } html[data-ts] .swr { gap:3px; } html[data-ts] .swr u { height:4px; } html[data-ts] #hint { inset:auto 0 0; }
+html[data-ts] .cn .tl, html[data-ts] .cn .tr { top:calc(var(--cy) - var(--kr)*.95 - 11px); } html[data-ts] .cn .tm { top:calc(var(--cy) - var(--kr) - 17px); } html[data-ts] .cn .ml, html[data-ts] .cn .mr { top:calc(var(--cy) - 8px); }
+html[data-ts] .sec > .kw, html[data-ts] .tbx > .kw { padding-top:5px; --cy:39px; } html[data-ts] .kw.big .cn { --cy:47px; } html[data-ts] .kw .cn { --cy:39px; } html[data-ts] .kw.big.okn .cn { --cy:47px; }
+html[data-ts] .cn, html[data-ts] .swr .l, html[data-ts] .swr .r, html[data-ts] .slp { font-family:var(--f-label); font-weight:600; letter-spacing:.02em; } html[data-ts] .slp { white-space:nowrap; } html[data-ts] .mled .ledb { white-space:nowrap; }
+html[data-ts] .sec > .kw .knob, html[data-ts] .tbx > .kw .knob { margin-bottom:18px; } html[data-ts="2"] .sec > .kw .knob, html[data-ts="2"] .tbx > .kw .knob { margin-bottom:22px; } html[data-ts] .kw.big .knob { margin-bottom:30px !important; } html[data-ts="2"] .kw.big .knob { margin-bottom:34px !important; }
+html[data-ts] #sOut .okn { margin-top:9px; } html[data-ts] #hint { bottom:32px; } html[data-ts="2"] #hint { bottom:38px; } html[data-ts="2"] .sec .cxr .kw { width:74px; } html[data-ts="2"] .sec .cxr .kv { font-size:15px; } body:not([data-v="eq"]):not([data-v="gr"]) #hint { display:none; }
+html[data-ts="1"] .trow .tabs { width:800px; } html[data-ts="2"] .trow .tabs { width:1000px; }
+html[data-ts="1"] .plate { grid-template-columns:456px 580px 488px minmax(0,1fr); } html[data-ts="2"] .plate { grid-template-columns:478px 652px 508px minmax(0,1fr); }
+html[data-ts="1"] #sDyn { grid-template-columns:122px 122px 122px 166px; grid-template-rows:auto 78px 134px 160px auto; } html[data-ts="2"] #sDyn { grid-template-columns:137px 137px 137px 190px; grid-template-rows:auto 90px 144px 176px auto; }
+html[data-ts="1"] #sDyn .grm { height:50px; margin-top:18px; } html[data-ts="2"] #sDyn .grm { height:58px; margin-top:22px; }
+html[data-ts="1"] #sEq { grid-template-rows:auto 70px 134px 136px auto; } html[data-ts="2"] #sEq { grid-template-rows:auto 84px 146px 146px auto; }
+html[data-ts="1"] #sOut { grid-template-columns:minmax(0,1fr) 160px; grid-template-rows:auto 134px auto 74px auto auto; } html[data-ts="2"] #sOut { grid-template-columns:minmax(0,1fr) 176px; grid-template-rows:auto 150px auto 86px auto auto; }
 </style>
 <style>.rig.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:0;border-width:1px 0 0;padding:8px 14px;justify-content:center;flex-wrap:wrap}.rig.dock .lab{display:block;max-width:none;font-size:11px}.rig.dock .note{display:block;margin-left:0}body{padding-bottom:64px}</style>
 <div id="desk"><div id="frame"><div id="win">
@@ -272,7 +291,7 @@ body { user-select:none; -webkit-user-select:none; } textarea, input, select { u
       </div>
       <div class="tools">
         <button id="bHelp" data-tip="Quick guide: what each view and control does.">Guide</button>
-        <button id="bSet" data-tip="Info bubbles, eco mode and the look (colour theme).">Settings</button>
+        <button id="bSet" data-tip="Text size, info bubbles, eco mode and the look (colour theme).">Settings</button>
         <button id="bAbout" data-tip="About Studio 87, privacy, and ways to support the project.">About &amp; Support</button>
       </div>
     </header>
@@ -336,7 +355,7 @@ body { user-select:none; -webkit-user-select:none; } textarea, input, select { u
 <div class="tip" id="tip" hidden></div>
 
 <script>
-var KIT = {key:"voicechannel", W:2200, H:927, ver:"0.9.8"};
+var KIT = {key:"voicechannel", W:2200, H:927, ver:"0.9.9"};
 /* Studio 87 mockup kit: helpers, info bubbles, knobs, selects, toggles, resizable window, modals, presets, frame loop.
    Each mockup sets KIT = { key, W, H } before this file runs. */
 var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -426,7 +445,7 @@ function fit(cv) {
   var w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return null;
   var r = clamp((window.devicePixelRatio || 1) * (window.winScale || 1), 1, 3), pw = Math.round(w * r), ph = Math.round(h * r);
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
-  var g = cv.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); return { g: g, w: w, h: h };
+  var g = cv.getContext("2d"); g.setTransform(r * CK, 0, 0, r * CK, 0, 0); return { g: g, w: w / CK, h: h / CK };
 }
 
 /* ---------- plugin window: fixed shape, resizable from all 4 corners and all 4 sides ---------- */
@@ -468,6 +487,17 @@ function initWin() {
     attachTip(hd, "Resize", "Drag to resize the window. Every edge and corner works, and the shape stays the same.");
   });
   if ($("#sizeT")) $("#sizeT").addEventListener("dblclick", function () { setWinScale(1); });
+}
+
+/* ---------- text size: every font rule of the page grows (small text gets a floor, so nothing stays tiny) and the displays are drawn CK times larger ---------- */
+var TS = 1, TSK = [1, 1.22, 1.45], TSF = [0, 14, 17], TSC = [1, 1.35, 1.6], TSH = [927, 1000, 1100], CK = 1, tsRules = null;
+function fs(px) { return TS && px < 20 ? Math.max(px * TSK[TS], TSF[TS]) : px; }
+function setText(i, save) {
+  TS = i === 0 || i === 2 ? i : 1; CK = TSC[TS];
+  if (!tsRules) { tsRules = []; [].forEach.call(document.styleSheets, function (s) { var r; try { r = s.cssRules; } catch (e) { return; } [].forEach.call(r, function (q) { if (!q.style || /\.rig|^body|\.card(?!2)|\.tip|data-ts/.test(q.selectorText)) return; var m = /font(?:-size)?:[^;]*?([\d.]+)px/.exec(q.cssText); if (m) tsRules.push([q, +m[1]]); }); }); }
+  tsRules.forEach(function (r) { r[0].style.fontSize = fs(r[1]) + "px"; }); var de = document.documentElement; if (TS) de.setAttribute("data-ts", TS); else de.removeAttribute("data-ts");
+  $$(".grl").forEach(function (e) { e.style.fontSize = fs(10) + "px"; });
+  KIT.H = BASE_H = TSH[TS]; ASPECT = BASE_W / BASE_H; de.style.setProperty("--winH", KIT.H + "px"); layoutWin(); if (save !== false) store(KIT.key + ".text.v1", TS);
 }
 
 /* ---------- modal cards ---------- */
@@ -1084,7 +1114,7 @@ function pb(host, id, label, tip) { return mkTog(host, id, label, tip, S[id], "p
     b.addEventListener("click", function () { setParam(id, String(S[id]) === String(rv) ? lv : rv, true); }); addUI(id, paint); paint(S[id]); attachTip(w0, title, tip); return w0;
   }
   function ledm(host, id, label, tip) { var b = led(host, id, label, tip); b.classList.add("mini"); return b; }
-  function cn(id, o) { var k = KWS[id]; if (!k) return; $$(".sc", k).forEach(function (e) { e.remove(); }); var d = E_("div", "cn", "", k); for (var p in o) E_("span", p, o[p].replace("|", "<br>"), d); return d; }
+  function cn(id, o) { var k = KWS[id]; if (!k) return; $$(".sc", k).forEach(function (e) { e.remove(); }); var d = E_("div", "cn", "", k); for (var p in o) E_("span", p, o[p].replace(/\|(.*)/, "<i class='l2' style='font-style:normal'><br>$1</i>").replace(/dB$/, "<i class='db' style='font-style:normal'>dB</i>"), d); return d; }
   function at(e, col, row, cs, rs) { e.style.gridColumn = col + (cs ? " / span " + cs : ""); e.style.gridRow = row + (rs ? " / span " + rs : ""); return e; }
   var P = $("#sPre"), D = $("#sDyn"), Q = $("#sEq"), O = $("#sOut"), stage = $("#stage");
   var logoSvg = $(".brand svg").outerHTML;
@@ -1273,7 +1303,7 @@ function onParam(id, v) {
   if (id === "gpos" || id === "pad" || id === "tvolt") $("#gTot").textContent = "gain " + fmtDb(totalGain());
 }
 var tabs = $$(".tabs button[data-view]"), dtabs = $$(".dtab");
-function setView(v) { if (VIEWS.indexOf(v) < 0) v = "eq"; S.view = v; tabs.forEach(function (t) { t.setAttribute("aria-pressed", String(t.getAttribute("data-view") === v)); }); dtabs.forEach(function (d) { d.classList.toggle("on", d.getAttribute("data-t") === v); }); $("#hint").style.display = (v === "notes" || v === "tube") ? "none" : ""; }
+function setView(v) { if (VIEWS.indexOf(v) < 0) v = "eq"; S.view = v; document.body.setAttribute("data-v", v); tabs.forEach(function (t) { t.setAttribute("aria-pressed", String(t.getAttribute("data-view") === v)); }); dtabs.forEach(function (d) { d.classList.toggle("on", d.getAttribute("data-t") === v); }); $("#hint").style.display = (v === "notes" || v === "tube") ? "none" : ""; }
 tabs.forEach(function (t) { t.addEventListener("click", function () { setParam("view", t.getAttribute("data-view"), true); }); });
 document.addEventListener("keydown", function (e) {
   if (!modal.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -1282,8 +1312,8 @@ document.addEventListener("keydown", function (e) {
 
 /* ---------- drawing helpers ---------- */
 var CC = {}; function colors() { var cs = getComputedStyle(document.body); ["--cL", "--cR", "--cM", "--cAcc", "--ink", "--ink-dim", "--grid", "--line", "--disp", "--panel-2"].forEach(function (k) { CC[k] = cs.getPropertyValue(k).trim() || "#888"; }); }
-function txt(g, s, x, y, col, al, sz) { g.fillStyle = col; g.font = (sz || 11) + 'px "JetBrains Mono",monospace'; g.textAlign = al || "left"; g.fillText(s, x, y); }
-function dpt(cv, e) { var r = cv.getBoundingClientRect(), k = r.width / cv.clientWidth; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+function txt(g, s, x, y, col, al, sz, mw) { g.fillStyle = col; g.font = (sz || 11) + 'px "JetBrains Mono",monospace'; g.textAlign = al || "left"; if (mw) g.fillText(s, x, y, mw); else g.fillText(s, x, y); }
+function dpt(cv, e) { var r = cv.getBoundingClientRect(), k = r.width / cv.clientWidth * CK; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
 
 /* ---------- EQ view ---------- */
 var EQV = { pad: 36, fmin: 20, fmax: 20000, db: 18, drag: -1 };
@@ -1311,17 +1341,17 @@ function drawEQ(c) {
 }
 (function () {
   var cv = $("#cvEQ");
-  cv.addEventListener("pointerdown", function (e) { var p = dpt(cv, e), ns = nodes(cv.clientWidth, cv.clientHeight), best = -1, bd = 900; ns.forEach(function (n, i) { var d = (n[0] - p[0]) * (n[0] - p[0]) + (n[1] - p[1]) * (n[1] - p[1]); if (d < bd) { bd = d; best = i; } }); if (best >= 0) { EQV.drag = best; cv.setPointerCapture(e.pointerId); hideTip(); } });
+  cv.addEventListener("pointerdown", function (e) { var p = dpt(cv, e), ns = nodes(cv.clientWidth / CK, cv.clientHeight / CK), best = -1, bd = 900; ns.forEach(function (n, i) { var d = (n[0] - p[0]) * (n[0] - p[0]) + (n[1] - p[1]) * (n[1] - p[1]); if (d < bd) { bd = d; best = i; } }); if (best >= 0) { EQV.drag = best; cv.setPointerCapture(e.pointerId); hideTip(); } });
   cv.addEventListener("pointermove", function (e) {
-    if (EQV.drag < 0) return; var p = dpt(cv, e), w = cv.clientWidth, h = cv.clientHeight, n = nodes(w, h)[EQV.drag], k = EQV.drag;
+    if (EQV.drag < 0) return; var p = dpt(cv, e), w = cv.clientWidth / CK, h = cv.clientHeight / CK, n = nodes(w, h)[EQV.drag], k = EQV.drag;
     setParam(n[2], clamp(Math.round(yd(p[1], h) * 10) / 10, -15, 15), true);
     var f = xf(p[0], w);
     if (k === 0) setParam("lf", f < 87 ? 50 : 150, true); else if (k === 3) setParam("hf", f < 8660 ? 5000 : 15000, true);
     else if (k === 1) setParam("m1f", clamp(f, 100, 3000), true); else setParam("m2f", clamp(f, 500, 15000), true);
   });
-  cv.addEventListener("wheel", function (e) { var p = dpt(cv, e), ns = nodes(cv.clientWidth, cv.clientHeight), best = -1, bd = 2500; ns.forEach(function (n, i) { var d = (n[0] - p[0]) * (n[0] - p[0]) + (n[1] - p[1]) * (n[1] - p[1]); if (d < bd) { bd = d; best = i; } }); if (best < 0) return; e.preventDefault(); var id = ["lq", "m1q", "m2q", "hq"][best], lo = 0.3, hi = best === 1 || best === 2 ? 5 : 2; setParam(id, clamp(Math.round(S[id] * Math.pow(1.08, e.deltaY < 0 ? 1 : -1) * 100) / 100, lo, hi), true); }, { passive: false });
+  cv.addEventListener("wheel", function (e) { var p = dpt(cv, e), ns = nodes(cv.clientWidth / CK, cv.clientHeight / CK), best = -1, bd = 2500; ns.forEach(function (n, i) { var d = (n[0] - p[0]) * (n[0] - p[0]) + (n[1] - p[1]) * (n[1] - p[1]); if (d < bd) { bd = d; best = i; } }); if (best < 0) return; e.preventDefault(); var id = ["lq", "m1q", "m2q", "hq"][best], lo = 0.3, hi = best === 1 || best === 2 ? 5 : 2; setParam(id, clamp(Math.round(S[id] * Math.pow(1.08, e.deltaY < 0 ? 1 : -1) * 100) / 100, lo, hi), true); }, { passive: false });
   function end() { EQV.drag = -1; } cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
-  cv.addEventListener("dblclick", function (e) { var p = dpt(cv, e), ns = nodes(cv.clientWidth, cv.clientHeight); ns.forEach(function (n, i) { if ((n[0] - p[0]) * (n[0] - p[0]) + (n[1] - p[1]) * (n[1] - p[1]) < 400) setParam(n[2], 0, true); }); });
+  cv.addEventListener("dblclick", function (e) { var p = dpt(cv, e), ns = nodes(cv.clientWidth / CK, cv.clientHeight / CK); ns.forEach(function (n, i) { if ((n[0] - p[0]) * (n[0] - p[0]) + (n[1] - p[1]) * (n[1] - p[1]) < 400) setParam(n[2], 0, true); }); });
 })();
 
 /* ---------- Dynamics view ---------- */
@@ -1347,7 +1377,7 @@ function drawDyn(c) {
   var u0 = dyxy(DY.lo, DY.lo, w, h), u1 = dyxy(0, 0, w, h); g.strokeStyle = CC["--ink-dim"]; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(u0[0], u0[1]); g.lineTo(u1[0], u1[1]); g.stroke(); g.setLineDash([]);
   g.lineWidth = 2.6; g.strokeStyle = CC["--cAcc"]; g.beginPath(); for (i = 0; i <= 240; i++) { var iv = DY.lo + i / 240 * 70, ov = clamp(transfer(iv), DY.lo, 0), pp = dyxy(iv, ov, w, h); if (i) g.lineTo(pp[0], pp[1]); else g.moveTo(pp[0], pp[1]); } g.stroke();
   var th = dyxy(S.thr, S.thr, w, h), re = dyxy(0, transfer(0), w, h), gx = clamp(gateX(S.ethr), -70, 0), ex = dyxy(gx, gx, w, h);
-  if (S.ratio > 1.05) { g.beginPath(); g.arc(th[0], th[1], 8, 0, 7); g.fillStyle = CC["--cAcc"]; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(re[0], re[1], 7, 0, 7); g.fillStyle = CC["--cR"]; g.fill(); g.stroke(); txt(g, "thr " + S.thr.toFixed(1), th[0] + 12, th[1] - 8, CC["--cAcc"], "left", 11); txt(g, S.ratio >= 19.9 ? "20:1" : S.ratio.toFixed(1) + ":1", re[0] - 10, re[1] - 10, CC["--cR"], "right", 11); }
+  if (S.ratio > 1.05) { g.beginPath(); g.arc(th[0], th[1], 8, 0, 7); g.fillStyle = CC["--cAcc"]; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(re[0], re[1], 7, 0, 7); g.fillStyle = CC["--cR"]; g.fill(); g.stroke(); txt(g, "thr " + S.thr.toFixed(1), th[0] + 12, th[1] + (TS ? 20 : -8), CC["--cAcc"], "left", 11); txt(g, S.ratio >= 19.9 ? "20:1" : S.ratio.toFixed(1) + ":1", re[0] - 10, re[1] - 10, CC["--cR"], "right", 11); }
   else { g.beginPath(); g.arc(th[0], th[1], 8, 0, 7); g.fillStyle = CC["--ink-dim"]; g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; txt(g, "compressor off (ratio fully left)", th[0] + 12, th[1] - 8, CC["--ink-dim"], "left", 11); }
   if (S.eon) { g.beginPath(); g.arc(ex[0], ex[1], 8, 0, 7); g.fillStyle = CC["--cM"]; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2; g.stroke(); txt(g, (S.emode === "gate" ? "gate " : "expander ") + S.ethr.toFixed(1), ex[0] + 12, ex[1] - 8, CC["--cM"], "left", 11); }
   else { g.beginPath(); g.arc(ex[0], ex[1], 8, 0, 7); g.fillStyle = CC["--ink-dim"]; g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; txt(g, "expander / gate off", ex[0] + 12, ex[1] - 8, CC["--ink-dim"], "left", 11); }
@@ -1362,9 +1392,9 @@ function drawDyn(c) {
 (function () {
   var cv = $("#cvDY");
   function pick(p, w, h) { var th = dyxy(S.thr, S.thr, w, h), re = dyxy(0, transfer(0), w, h), gx = clamp(gateX(S.ethr), -70, 0), ex = dyxy(gx, gx, w, h), cand = [["thr", th], ["ratio", re], ["ethr", ex]], best = "", bd = 900; cand.forEach(function (c) { var d = (c[1][0] - p[0]) * (c[1][0] - p[0]) + (c[1][1] - p[1]) * (c[1][1] - p[1]); if (d < bd) { bd = d; best = c[0]; } }); return best; }
-  cv.addEventListener("pointerdown", function (e) { var p = dpt(cv, e); DY.drag = pick(p, cv.clientWidth, cv.clientHeight); if (DY.drag) { cv.setPointerCapture(e.pointerId); hideTip(); } });
+  cv.addEventListener("pointerdown", function (e) { var p = dpt(cv, e); DY.drag = pick(p, cv.clientWidth / CK, cv.clientHeight / CK); if (DY.drag) { cv.setPointerCapture(e.pointerId); hideTip(); } });
   cv.addEventListener("pointermove", function (e) {
-    if (!DY.drag) return; var p = dpt(cv, e), w = cv.clientWidth, h = cv.clientHeight, a = dyxy(DY.lo, DY.lo, w, h), s = a[2], inv = DY.lo + (p[0] - a[3]) / s * 70, outv = DY.lo + (a[1] - p[1]) / s * 70;
+    if (!DY.drag) return; var p = dpt(cv, e), w = cv.clientWidth / CK, h = cv.clientHeight / CK, a = dyxy(DY.lo, DY.lo, w, h), s = a[2], inv = DY.lo + (p[0] - a[3]) / s * 70, outv = DY.lo + (a[1] - p[1]) / s * 70;
     if (DY.drag === "thr") setParam("thr", clamp(Math.round(inv * 2) / 2, -64, -4), true);
     else if (DY.drag === "ethr") setParam("ethr", clamp(Math.round((inv - gateX(0)) * 2) / 2, -80, 0), true);
     else { var d = outv - S.thr; setParam("ratio", d < 0.4 ? 20 : clamp(Math.round((0 - S.thr) / Math.max(0.3, d) * 10) / 10, 1, 20), true); }
@@ -1387,7 +1417,7 @@ function drawTube(c) {
   var hm = harmonics(amp, T), bw = Math.min(46, (hw - 10) / 7), thd = 0;
   for (i = 1; i < 8; i++) { var dbc = 20 * Math.log10(hm[i] / (hm[0] + 1e-12) + 1e-6); thd += Math.pow(hm[i] / (hm[0] + 1e-12), 2); var bh = clamp((dbc + 90) / 90, 0, 1) * (cw * 0.5), bx = hx + (i - 1) * (bw + 4), by = base - bh;
     g.fillStyle = i % 2 === 1 ? CC["--cM"] : CC["--cL"]; g.fillRect(bx, by, bw, bh); txt(g, "H" + (i + 1), bx + bw / 2, base + 14, CC["--ink-dim"], "center", 11); txt(g, dbc < -89 ? "-90" : dbc.toFixed(0), bx + bw / 2, by - 4, CC["--ink"], "center", 10); }
-  txt(g, "even (teal) sound warm, odd (blue) sound edgy. THD " + (Math.sqrt(thd) * 100).toFixed(2) + " %", hx, base + 32, CC["--ink-dim"], "left", 11);
+  txt(g, "even (H2, H4) sound warm, odd (H3, H5) sound edgy. THD " + (Math.sqrt(thd) * 100).toFixed(2) + " %", hx, base + 32, CC["--ink-dim"], "left", 11);
   var fy = base + 54, fh = h - 30 - fy - 8; if (fh > 14) { txt(g, "Bandwidth", hx, fy, CC["--ink-dim"], "left", 11); g.strokeStyle = CC["--cAcc"]; g.lineWidth = 2; g.beginPath(); for (i = 0; i <= 100; i++) { var f = 20 * Math.pow(1000, i / 100), m = 20 * Math.log10(1 / Math.sqrt(1 + Math.pow(f / T.fc, 2))), px = hx + i / 100 * hw, py = fy + 8 + clamp(-m / 12, 0, 1) * fh; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); txt(g, "-3 dB at " + fmtHz(T.fc), hx + hw, fy, CC["--cAcc"], "right", 11); }
   txt(g, "Active tube: " + t.name + " (" + t.eu + ")  ·  " + t.rate + "  ·  Voicing " + S.tvoice + " %  ·  Colour " + S.tcol + " %  ·  voltage " + (S.tvolt === "high" ? "HIGH" : "NORMAL") + (E.tubeK > 0.02 && E.tubeK < 0.98 ? " (settling)" : ""), w - 14, h - 8, CC["--cAcc"], "right", 12);
 }
@@ -1409,7 +1439,7 @@ function drawFL(c) {
   var n = seq.length, bwid = (w - 40) / n - 8, y = h / 2 - 34; if (bwid < 70) bwid = 70;
   seq.forEach(function (b, i) {
     var x = 20 + i * (bwid + 8); g.fillStyle = b[2] ? "#10211f" : "#1a1a1f"; g.strokeStyle = b[3] === "eq" ? CC["--cM"] : b[2] ? CC["--cL"] : CC["--line"]; if (b[0] === "Insert") g.setLineDash([4, 4]); g.lineWidth = 2; g.fillRect(x, y, bwid, 68); g.strokeRect(x, y, bwid, 68); g.setLineDash([]);
-    txt(g, b[0], x + bwid / 2, y + 26, b[2] ? CC["--ink"] : CC["--ink-dim"], "center", 12); txt(g, b[1], x + bwid / 2, y + 48, CC["--ink-dim"], "center", 10);
+    txt(g, b[0], x + bwid / 2, y + 26, b[2] ? CC["--ink"] : CC["--ink-dim"], "center", 12, bwid - 8); txt(g, b[1], x + bwid / 2, y + 48, CC["--ink-dim"], "center", 10, bwid - 8);
     if (i) { g.strokeStyle = CC["--ink-dim"]; g.beginPath(); g.moveTo(x - 8, y + 34); g.lineTo(x, y + 34); g.stroke(); }
     FLB.push([x, y, bwid, 68, b[3]]);
   });
@@ -1450,7 +1480,7 @@ function drawMeters(c) {
     g.globalAlpha = 1; var px = x0 + clamp((r[2] - lo) / (0 - lo), 0, 1) * (x1 - x0); g.fillStyle = CC["--ink"]; g.fillRect(px - 1, y - 1, 2, rh + 2);
     var clip = r[2] > -0.2; g.globalAlpha = clip ? 1 : 0.2; g.fillStyle = CC["--cR"]; g.fillRect(x1 + 8, y, 38, rh); g.globalAlpha = 1; if (k === 0) txt(g, "CLIP", x1 + 27, y + rh / 2 + 3, clip ? "#fff" : CC["--ink-dim"], "center", 9);
   });
-  [-50, -40, -30, -20, -10, -5, 0].forEach(function (d) { var x = x0 + (d - lo) / (0 - lo) * (x1 - x0); txt(g, String(d), x, h - 3, d === -20 ? CC["--cAcc"] : CC["--ink-dim"], "center", 9); });
+  [-50, -40, -30, -20, -10, -5, 0].forEach(function (d) { if (TS && d === -5 || TS === 2 && [-40, -20, 0].indexOf(d) < 0) return; var x = x0 + (d - lo) / (0 - lo) * (x1 - x0); txt(g, String(d), x, h - 3, d === -20 ? CC["--cAcc"] : CC["--ink-dim"], "center", 9); });
 }
 function drawVU(c) {
   var g = c.g, w = c.w, h = c.h; g.fillStyle = "#e9dfb8"; g.fillRect(0, 0, w, h); var cx = w / 2, cy = h + 22, R = h + 2;
@@ -1527,6 +1557,8 @@ $("#bSet").addEventListener("click", function () {
   settingsCard(); var cur = store(KIT.key + ".look.v1") || "purr", row = document.createElement("div"); row.className = "set";
   row.innerHTML = "<span>Look (colour theme)</span><select id=\"sLook\">" + LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === cur ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select>";
   var sets = $$(".set", card), last = sets[sets.length - 1]; last.parentNode.insertBefore(row, last.nextSibling); $("#sLook").addEventListener("change", function (e) { setLook(e.target.value); });
+  var tr = document.createElement("div"); tr.className = "set"; tr.innerHTML = "<span>Text size (the window gets taller, not wider)</span><span style='display:flex;gap:6px;flex:none'>" + ["Normal", "Large", "Extra large"].map(function (n, i) { return "<button data-ts='" + i + "' aria-pressed='" + (i === TS) + "'>" + n + "</button>"; }).join("") + "</span>";
+  row.parentNode.insertBefore(tr, row.nextSibling); $$("[data-ts]", tr).forEach(function (b) { b.addEventListener("click", function () { setText(+b.getAttribute("data-ts")); $$("[data-ts]", tr).forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); }); }); });
 });
 $("#bAbout").addEventListener("click", function () { aboutCard("Purrr Voice Channel", "<p>A tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.</p>"); });
 $("#bHelp").addEventListener("click", function () {
@@ -1537,6 +1569,7 @@ $("#bHelp").addEventListener("click", function () {
     "<h3>Start here</h3><ul><li>Press Play, pick a preset, raise Gain to push the tube, and judge by ear.</li><li>Click Power to hear the sound without the channel. Level match keeps the loudness steady, so you compare tone and not volume.</li></ul><div class='row'><button data-close>Close</button></div>");
 });
 setView("eq"); UI.tube(S.tube); onParam("gpos", S.gpos); initWin();
+(function () { var q = /[?&]ts=([012])/.exec(location.search), t = store(KIT.key + ".text.v1"); setText(q ? +q[1] : t === 0 || t === 2 ? t : 1, false); })();
 
 </script>
 

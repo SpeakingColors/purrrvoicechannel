@@ -2,12 +2,11 @@
 
 One zip: Windows installer (.exe), macOS installer (.pkg, not notarized; if the zip has no macos folder yet, GitHub's Mac build machines were busy and it is added later), Linux Flatpak extension and plain .vst3, the PDF manual, INSTALL.txt and SHA-256 sums. Everything works offline; the plugin collects nothing and makes no network calls.
 
-**New in v0.1.5**
-- **Lift** (new knob in Dynamics, off by default): OTT style. It turns up what is quiet compared with the rest of the sound, in three bands. 20 to 40 % adds detail and tail, more gives the big pumped sound. It follows your sound's own level, and is trimmed so it is not just louder.
-- The Dynamics view shows how much each band is lifted, in dB.
-- Two new presets: Acid 303, OTT lift and Supersaw, OTT lift (17 in total).
-- **Fixed:** the sound changed a little with the DAW's buffer size, most with small or uneven buffers. It is now the same at every size.
-- **Fixed:** the curve in the Dynamics view shows the expander or gate at the right level when Gain is up.
+**New in v0.1.6**
+- **Text size** in Settings: Normal, Large and Extra large. Labels, scales, values, displays, meters, menus, cards and info bubbles all grow. The window keeps its width and gets taller to make room.
+- **Large is now the default.** Normal is the old look; its value texts are a little bigger too, as in the design.
+- The size and the colour look now change in all open windows of the plugin at once.
+- The sound is unchanged since v0.1.5.
 
 Good to know: Lift also brings up room noise. Use the gate with it, or turn it down.
 

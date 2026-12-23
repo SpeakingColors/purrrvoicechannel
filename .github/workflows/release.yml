@@ -159,7 +159,7 @@ jobs:
       id-token: write
       attestations: write
     needs: [manual, windows, macos, linux-native, linux-flatpak]
-    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.linux-native.result == 'success' && needs.linux-flatpak.result == 'success' && (needs.macos.result == 'success' || needs.macos.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.linux-native.result == 'success' && needs.linux-flatpak.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

@@ -39,13 +39,17 @@ struct Fonts
 };
 Font labelFont (float h, bool bold = false, float kern = 0.05f) { return Font (FontOptions (bold ? Fonts::get().labelBold : Fonts::get().label).withHeight (h).withKerningFactor (kern)); }
 Font monoFont (float h) { return Font (FontOptions (Fonts::get().mono).withHeight (h)); }
+// the same, sized like CSS: the height is the letter size, not the line height, so the text matches the mockup exactly
+Font labelPx (float px, bool bold = false, float kern = 0.05f) { return Font (FontOptions (bold ? Fonts::get().labelBold : Fonts::get().label).withPointHeight (px).withKerningFactor (kern)); }
+Font monoPx (float px) { return Font (FontOptions (Fonts::get().mono).withPointHeight (px)); }
 
-void text (Graphics& g, const String& s, float x, float y, Colour c, Justification j, float size, bool mono = true)
+// text of the displays: y is the base line and size the letter size, like the mockup's canvas text
+void text (Graphics& g, const String& s, float x, float y, Colour c, Justification j, float size)
 {
-    g.setColour (c); g.setFont (mono ? monoFont (size) : labelFont (size));
-    const float w = 900.0f;
+    const Font f = monoPx (size); g.setColour (c); g.setFont (f);
+    const float w = 900.0f, h = f.getHeight();
     const float x0 = j.testFlags (Justification::horizontallyCentred) ? x - w / 2 : j.testFlags (Justification::right) ? x - w : x;
-    g.drawText (s, Rectangle<float> (x0, y - size, w, size * 1.3f), j.getOnlyHorizontalFlags() | Justification::top, false);
+    g.drawText (s, Rectangle<float> (x0, y - f.getAscent(), w, h), j.getOnlyHorizontalFlags() | Justification::top, false);
 }
 
 struct Tube { const char* name; const char* eu; const char* rate; int lvl; };
@@ -78,7 +82,7 @@ class KnobW : public Component, public SettableTooltipClient
 public:
     KnobW (RangedAudioParameter& p, const L::Knob& d, bool& bub) : param (p), def (d), bubbles (bub), attach (p, [this] (float) { repaint(); })
     {
-        setBounds (ri (d.r).getUnion (ri (d.v)).expanded (2)); attach.sendInitialUpdate(); setTooltip (tipFor (d.id)); setWantsKeyboardFocus (true);
+        { const auto k = ri (d.r), v = ri (d.v); setBounds (k.getUnion (v.withSizeKeepingCentre (jmax (v.getWidth(), roundToInt (d.f * 5.6f)), v.getHeight())).expanded (2)); } attach.sendInitialUpdate(); setTooltip (tipFor (d.id)); setWantsKeyboardFocus (true);
         setMouseCursor (MouseCursor::UpDownResizeCursor);
         mid = String (d.id) == "itrim" || String (d.id) == "out";
     }
@@ -99,8 +103,8 @@ public:
         g.setColour (col::ink); g.fillPath (t, AffineTransform::rotation (av).translated (cx, cy));
         if (hasKeyboardFocus (false)) { g.setColour (col::cM.withAlpha (0.6f)); g.drawEllipse (body.expanded (3.0f), 1.5f); }
         const auto vr = rf (def.v).translated ((float) -getX(), (float) -getY());
-        g.setColour (col::cL); g.setFont (monoFont (vr.getHeight() >= 20 ? 13.0f : vr.getHeight() >= 15 ? 12.0f : 9.5f));
-        g.drawText (pvc::formatValue (def.id, value (n)), vr.expanded (30, 0).withHeight (jmin (vr.getHeight(), 17.0f)), Justification::centredTop, false);
+        g.setColour (col::cL); { const Font fo = monoPx (def.f); g.setFont (fo); }
+        g.drawText (pvc::formatValue (def.id, value (n)), vr.expanded (40, 0).withHeight (def.f * 1.4f), Justification::centredTop, false);
     }
     void mouseDown (const MouseEvent& e) override { grabKeyboardFocus(); start = pos(); y0 = e.position.y; attach.beginGesture(); }
     void mouseDrag (const MouseEvent& e) override
@@ -119,7 +123,7 @@ public:
         else if (c == KeyPress::homeKey) { attach.setValueAsCompleteGesture (param.convertFrom0to1 (param.getDefaultValue())); return true; } else return false;
         attach.setValueAsCompleteGesture (value (jlimit (0.0f, 1.0f, pos() + d * (k.getModifiers().isShiftDown() ? 0.25f : 1.0f)))); return true;
     }
-    bool hitTest (int x, int y) override { return ri (def.r).expanded (6).contains (x + getX(), y + getY()) || ri (def.v).contains (x + getX(), y + getY()); }
+    bool hitTest (int x, int y) override { return ri (def.r).expanded (6).contains (x + getX(), y + getY()) || ri (def.v).expanded (8, 0).contains (x + getX(), y + getY()); }
 private:
     bool hw() const { return hwRange && hwRange->load() > 0.5f; }
     float pos() const { return hw() ? jlimit (0.0f, 1.0f, std::log (jmax (100.0f, param.convertFrom0to1 (param.getValue())) / 100.0f) / std::log (30.0f)) : param.getValue(); }
@@ -146,11 +150,11 @@ void drawLed (Graphics& g, Rectangle<float> r, bool on, bool blue = false)
 class LedW : public Component, public SettableTooltipClient
 {
 public:
-    LedW (RangedAudioParameter& p, const L::Led& d, bool& bub) : param (p), def (d), bubbles (bub), attach (p, [this] (float) { repaint(); })
+    LedW (RangedAudioParameter& p, const L::Led& d, bool& bub, bool big) : param (p), def (d), bubbles (bub), attach (p, [this] (float) { repaint(); }), large (big)
     {
         setBounds (ri (d.r)); attach.sendInitialUpdate(); setTooltip (tipFor (id())); setMouseCursor (MouseCursor::PointingHandCursor);
         const String i (d.id);
-        label = i == "hpon" ? "HIGH PASS" : i == "lpon" ? "LOW PASS" : i == "tnoise" ? "VINTAGE\nNOISE" : i == "amk" ? "AUTO\nMAKEUP" : i == "lim" ? "TP\nLIMITER" : i == "lmt" ? "LEVEL\nMATCH" : String (d.txt).toUpperCase();
+        label = i == "hpon" ? (d.f > 16 ? "HIGH\nPASS" : "HIGH PASS") : i == "lpon" ? (d.f > 16 ? "LOW\nPASS" : "LOW PASS") : i == "tnoise" ? "VINTAGE\nNOISE" : i == "amk" ? "AUTO\nMAKEUP" : i == "lim" ? "TP\nLIMITER" : i == "lmt" ? "LEVEL\nMATCH" : String (d.txt).toUpperCase();
     }
     String id() const { return String (def.id) == "byp" ? "power" : String (def.id); }
     String getTooltip() override { return bubbles ? SettableTooltipClient::getTooltip() : String(); }
@@ -159,52 +163,52 @@ public:
         const bool on = param.getValue() > 0.5f; const auto b = getLocalBounds().toFloat();
         if (String (def.id) == "byp")
         {
-            drawLed (g, Rectangle<float> (b.getX() + 4, b.getCentreY() - 9, 34, 18), on);
-            g.setColour (col::cL); g.setFont (labelFont (14.0f, true, 0.05f)); g.drawText ("POWER", b.withTrimmedLeft (46), Justification::centredLeft, false); return;
+            const float w = large ? 40.0f : 34.0f, h = large ? 21.0f : 18.0f; drawLed (g, Rectangle<float> (b.getX() + 4, b.getCentreY() - h / 2, w, h), on);
+            g.setColour (col::cL); g.setFont (labelPx (def.f, true, 0.02f)); g.drawText ("POWER", b.withTrimmedLeft (w + 12), Justification::centredLeft, false); return;
         }
-        const float lw = def.mini ? 22.0f : 34.0f, lh = def.mini ? 12.0f : 18.0f;
-        g.setColour (def.mini ? col::cAcc : col::ink); g.setFont (labelFont (def.mini ? 9.0f : 11.5f, true, 0.05f));
-        g.drawFittedText (label, b.withTrimmedBottom (lh + 2).toNearestInt(), Justification::centredBottom, 2, 0.8f);
+        const float lw = large ? (def.mini ? 30.0f : 40.0f) : def.mini ? 22.0f : 34.0f, lh = large ? (def.mini ? 16.0f : 21.0f) : def.mini ? 12.0f : 18.0f;
+        g.setColour (def.mini ? col::cAcc : col::ink); const Font fo = labelPx (def.f, true, large ? 0.02f : 0.04f); g.setFont (fo);
+        { const auto lines = StringArray::fromLines (label); float y = b.getBottom() - lh - 3 - def.f * 1.12f * (float) lines.size(); for (auto& l : lines) { g.drawText (l, Rectangle<float> (-20, y, b.getWidth() + 40, def.f * 1.12f), Justification::centred, false); y += def.f * 1.12f; } }
         drawLed (g, Rectangle<float> (b.getCentreX() - lw / 2, b.getBottom() - lh - 1, lw, lh), on);
     }
     void mouseUp (const MouseEvent& e) override { if (getLocalBounds().contains (e.getPosition())) attach.setValueAsCompleteGesture (param.getValue() > 0.5f ? 0.0f : 1.0f); }
 private:
-    RangedAudioParameter& param; const L::Led& def; bool& bubbles; ParameterAttachment attach; String label;
+    RangedAudioParameter& param; const L::Led& def; bool& bubbles; ParameterAttachment attach; String label; bool large;
 };
 
 class SwitchW : public Component, public SettableTooltipClient
 {
 public:
-    SwitchW (RangedAudioParameter& p, int index, bool& bub) : param (p), i (index), bubbles (bub), attach (p, [this] (float) { repaint(); })
+    SwitchW (RangedAudioParameter& p, const L::Sw& sw, bool& bub, bool big) : param (p), s (sw), large (big), bubbles (bub), attach (p, [this] (float) { repaint(); })
     {
-        const auto& s = L::sws[i]; auto all = ri (s.r).getUnion (ri (s.lu)).getUnion (ri (s.ru)).getUnion (ri (L::swLabels[i][0])).getUnion (ri (L::swLabels[i][1]));
+        const auto all = ri (s.r).getUnion (ri (s.lu)).getUnion (ri (s.ru)).getUnion (ri (s.lt)).getUnion (ri (s.rt));
         setBounds (all.expanded (2)); attach.sendInitialUpdate(); setMouseCursor (MouseCursor::PointingHandCursor);
         setTooltip (tipFor (p.paramID));
     }
     String getTooltip() override { return bubbles ? SettableTooltipClient::getTooltip() : String(); }
     void paint (Graphics& g) override
     {
-        const auto& s = L::sws[i]; const auto o = Point<float> ((float) -getX(), (float) -getY()); const bool right = param.getValue() > 0.5f;
+        const auto o = Point<float> ((float) -getX(), (float) -getY()); const bool right = param.getValue() > 0.5f;
         const bool blue = String (s.id) == "tvolt";
-        drawLed (g, rf (s.r).translated (o.x, o.y).withSizeKeepingCentre (34, 18), true, blue);
+        drawLed (g, rf (s.r).translated (o.x, o.y).withSizeKeepingCentre (large ? 40.0f : 34.0f, large ? 21.0f : 18.0f), true, blue);
         const Colour ledc = blue ? Colour (0xff3b86ff) : Colour (0xffff4a36);
         for (int k = 0; k < 2; ++k)
         {
             const bool act = (k == 1) == right; const auto u = rf (k ? s.ru : s.lu).translated (o.x, o.y);
             g.setColour (act ? ledc : Colour (0xff2a2c34)); g.fillRect (u);
-            const auto tr = rf (L::swLabels[i][k]).translated (o.x, o.y); g.setColour (act ? col::ink : col::inkDim); g.setFont (monoFont (tr.getHeight() + 1.0f)); g.drawText (L::swText[i][k], tr.expanded (8, 2), Justification::centred, false);
+            const auto tr = rf (k ? s.rt : s.lt).translated (o.x, o.y); g.setColour (act ? col::ink : col::inkDim); g.setFont (large ? labelPx (s.f, true, 0.02f) : monoPx (s.f)); g.drawText (k ? s.rs : s.ls, tr.expanded (8, 2), Justification::centred, false);
         }
     }
     void mouseUp (const MouseEvent& e) override
     {
         if (! getLocalBounds().contains (e.getPosition())) return;
-        const auto& s = L::sws[i]; const float x = (float) e.x + (float) getX();
+        const float x = (float) e.x + (float) getX();
         bool right = param.getValue() > 0.5f;
         if (x < (float) s.r.x) right = false; else if (x > (float) (s.r.x + s.r.w)) right = true; else right = ! right;   // click a label to pick it, the LED to flip
         attach.setValueAsCompleteGesture (right ? 1.0f : 0.0f);
     }
 private:
-    RangedAudioParameter& param; int i; bool& bubbles; ParameterAttachment attach;
+    RangedAudioParameter& param; const L::Sw& s; bool large; bool& bubbles; ParameterAttachment attach;
 };
 
 //==============================================================================
@@ -212,16 +216,20 @@ private:
 class Display : public Component, public SettableTooltipClient
 {
 public:
-    Display (PurrVoiceProcessor& p) : proc (p), fft (13), win ((size_t) PurrVoiceProcessor::specN, dsp::WindowingFunction<float>::hann, false)
+    Display (PurrVoiceProcessor& p, const L::Lay& l) : ck (l.ck), proc (p), fft (13), win ((size_t) PurrVoiceProcessor::specN, dsp::WindowingFunction<float>::hann, false)
     {
-        setBounds (ri (L::disp)); spec.assign (PurrVoiceProcessor::specN / 2, -140.0f);
-        notes.setMultiLine (true); notes.setReturnKeyStartsNewLine (true); notes.setFont (monoFont (14.0f));
+        setBounds (ri (l.disp)); spec.assign (PurrVoiceProcessor::specN / 2, -140.0f);
+        notes.setMultiLine (true); notes.setReturnKeyStartsNewLine (true); notes.setFont (monoPx (l.ts == 2 ? 20.0f : l.ts == 1 ? 17.0f : 14.0f));
         lookChanged();
         notes.setTextToShowWhenEmpty ("Recall notes: mic, distance, singer, song, anything you want to find again. Saved with the project.", col::inkDim);
         notes.setText (proc.notes, false); notes.onTextChange = [this] { proc.notes = notes.getText(); };
         addChildComponent (notes); notes.setBounds (getLocalBounds().reduced (14));
         for (auto* a : { &gh, &eh, &dh }) a->assign (240, 0.0f);
     }
+    // larger text sizes draw the whole display ck times larger: vw and vh are its size in drawing units
+    float vw() const { return (float) getWidth() / ck; }
+    float vh() const { return (float) getHeight() / ck; }
+    Point<float> pt (const MouseEvent& e) const { return e.position / ck; }
     void lookChanged() { notes.setColour (TextEditor::backgroundColourId, col::disp); notes.setColour (TextEditor::textColourId, col::ink); notes.setColour (TextEditor::outlineColourId, col::line); repaint(); }
     int view = 0;   // 0 eq, 1 dyn, 2 tube, 3 gr, 4 flow, 5 notes
     void setView (int v) { view = v; notes.setVisible (v == 5); repaint(); }
@@ -250,10 +258,10 @@ public:
 
     // ---- EQ ----
     static constexpr float pad = 36.0f;
-    float fx (double fr) const { return pad + (float) (std::log (fr / 20.0) / std::log (1000.0)) * ((float) getWidth() - 2 * pad); }
-    double xf (float x) const { return 20.0 * std::pow (1000.0, (x - pad) / ((float) getWidth() - 2 * pad)); }
-    float dy (double d) const { return 14.0f + (float) (18.0 - d) / 36.0f * ((float) getHeight() - 34.0f); }
-    double yd (float y) const { return 18.0 - (y - 14.0) / ((float) getHeight() - 34.0) * 36.0; }
+    float fx (double fr) const { return pad + (float) (std::log (fr / 20.0) / std::log (1000.0)) * (vw() - 2 * pad); }
+    double xf (float x) const { return 20.0 * std::pow (1000.0, (x - pad) / (vw() - 2 * pad)); }
+    float dy (double d) const { return 14.0f + (float) (18.0 - d) / 36.0f * (vh() - 34.0f); }
+    double yd (float y) const { return 18.0 - (y - 14.0) / (vh() - 34.0) * 36.0; }
     struct Node { float x, y; const char* g; const char* fr; const char* q; Colour c; };
     std::array<Node, 4> nodes() const
     {
@@ -262,10 +270,10 @@ public:
     }
     void paintEQ (Graphics& g)
     {
-        const float w = (float) getWidth(), h = (float) getHeight(); const double s = sr();
+        const float w = vw(), h = vh(); const double s = sr();
         g.setColour (col::grid);
-        for (double fr : { 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0 }) { g.drawVerticalLine ((int) fx (fr), 14.0f, h - 20); text (g, fr >= 1000 ? String (fr / 1000) + "k" : String ((int) fr), fx (fr), h - 6, col::inkDim, Justification::horizontallyCentred, 10.5f); g.setColour (col::grid); }
-        for (int d = -18; d <= 18; d += 6) { g.setColour (col::grid); g.drawHorizontalLine ((int) dy (d), pad, w - pad); text (g, (d > 0 ? "+" : "") + String (d), pad - 6, dy (d) + 3, col::inkDim, Justification::right, 10.5f); }
+        for (double fr : { 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0 }) { g.drawVerticalLine ((int) fx (fr), 14.0f, h - 20); text (g, fr >= 1000 ? String (fr / 1000) + "k" : String ((int) fr), fx (fr), h - 6, col::inkDim, Justification::horizontallyCentred, 10.0f); g.setColour (col::grid); }
+        for (int d = -18; d <= 18; d += 6) { g.setColour (col::grid); g.drawHorizontalLine ((int) dy (d), pad, w - pad); text (g, (d > 0 ? "+" : "") + String (d), pad - 6, dy (d) + 3, col::inkDim, Justification::right, 10.0f); }
         g.setColour (col::inkDim.withAlpha (0.5f)); g.drawHorizontalLine ((int) dy (0), pad, w - pad);
         if (playing())
         {   // output spectrum
@@ -285,15 +293,15 @@ public:
         const double z = purrvc::VoiceDsp::toneZ (f ("imp")); const purrvc::Coef t0 = purrvc::VoiceDsp::design (2, 3500, 3 * z, 0.6, s), t1 = purrvc::VoiceDsp::design (0, 220, -1.5 * z, 0.5, s);
         Path tp; for (int i = 0; i <= 120; ++i) { const double fr = 20 * std::pow (1000.0, i / 120.0), d = magDb (t0, fr, s) + magDb (t1, fr, s); const float px = fx (fr), py = dy (jlimit (-18.0, 18.0, d)); if (i) tp.lineTo (px, py); else tp.startNewSubPath (px, py); }
         Path dashed; const float dl[] = { 2.0f, 4.0f }; PathStrokeType (1.6f).createDashedStroke (dashed, tp, dl, 2); g.setColour (col::cAcc); g.fillPath (dashed);
-        text (g, "dotted: impedance tone " + String (z >= 0 ? "+" : "") + String (3 * z, 1) + " dB top (our modelling)", pad + 6, 12, col::cAcc, Justification::left, 11.5f);
+        text (g, "dotted: impedance tone " + String (z >= 0 ? "+" : "") + String (3 * z, 1) + " dB top (our modelling)", pad + 6, 12, col::cAcc, Justification::left, 11.0f);
         if (b ("lc"))
         {
             Path lp; for (int i = 0; i <= 120; ++i) { const double fr = 20 * std::pow (1000.0, i / 120.0), m = fr / std::sqrt (fr * fr + 1e4); const float py = dy (jlimit (-18.0, 18.0, 20 * std::log10 (m))); if (i) lp.lineTo (fx (fr), py); else lp.startNewSubPath (fx (fr), py); }
             Path d2; const float dl2[] = { 4.0f, 4.0f }; PathStrokeType (1.4f).createDashedStroke (d2, lp, dl2, 2); g.setColour (col::cR); g.fillPath (d2);
-            text (g, "low cut 100 Hz", fx (30), dy (-12), col::cR, Justification::left, 10.5f);
+            text (g, "low cut 100 Hz", fx (30), dy (-12), col::cR, Justification::left, 10.0f);
         }
         int k = 0; for (auto& n : nodes()) { const float r = k == drag ? 9.0f : 7.0f; g.setColour (n.c.withAlpha (off ? 0.4f : 1.0f)); g.fillEllipse (n.x - r, n.y - r, 2 * r, 2 * r); g.setColour (Colours::black); g.drawEllipse (n.x - r, n.y - r, 2 * r, 2 * r, 2.0f); ++k; }
-        text (g, off ? String ("EQ bypassed") : String ("EQ ") + (b ("eqpre") ? "before" : "after") + " dynamics", w - pad, 12, col::inkDim, Justification::right, 11.5f);
+        text (g, off ? String ("EQ bypassed") : String ("EQ ") + (b ("eqpre") ? "before" : "after") + " dynamics", w - pad, 12, col::inkDim, Justification::right, 11.0f);
     }
 
     // ---- Dynamics ----
@@ -312,44 +320,44 @@ public:
     }
     Point<float> dyxy (float in, float out, float& s, float& ox) const
     {
-        const float m = 34, w = (float) getWidth(), h = (float) getHeight(); s = jmin (w, h) - 2 * m; ox = (w - s) / 2;
+        const float m = 34, w = vw(), h = vh(); s = jmin (w, h) - 2 * m; ox = (w - s) / 2;
         return { ox + (in + 70) / 70 * s, h - m - (out + 70) / 70 * s };
     }
     void paintDyn (Graphics& g)
     {
-        float s, ox; const float h = (float) getHeight(); dyxy (-70, -70, s, ox);
+        float s, ox; const float h = vh(); dyxy (-70, -70, s, ox);
         for (int v = -70; v <= 0; v += 10)
         { const auto a = dyxy ((float) v, -70, s, ox), bb = dyxy (-70, (float) v, s, ox); g.setColour (col::grid); g.drawLine (a.x, a.y, a.x, a.y - s); g.drawLine (bb.x, bb.y, bb.x + s, bb.y);
-          text (g, String (v), a.x, a.y + 14, col::inkDim, Justification::horizontallyCentred, 10.5f); text (g, String (v), bb.x - 6, bb.y + 3, col::inkDim, Justification::right, 10.5f); }
-        text (g, "input dB", ox + s / 2, h - 6, col::inkDim, Justification::horizontallyCentred, 11.5f);
-        { Graphics::ScopedSaveState ss (g); g.addTransform (AffineTransform::rotation (-MathConstants<float>::halfPi, ox - 26, h / 2)); text (g, "output dB", ox - 26, h / 2, col::inkDim, Justification::horizontallyCentred, 11.5f); }
+          text (g, String (v), a.x, a.y + 14, col::inkDim, Justification::horizontallyCentred, 10.0f); text (g, String (v), bb.x - 6, bb.y + 3, col::inkDim, Justification::right, 10.0f); }
+        text (g, "input dB", ox + s / 2, h - 6, col::inkDim, Justification::horizontallyCentred, 11.0f);
+        { Graphics::ScopedSaveState ss (g); g.addTransform (AffineTransform::rotation (-MathConstants<float>::halfPi, ox - 26, h / 2)); text (g, "output dB", ox - 26, h / 2, col::inkDim, Justification::horizontallyCentred, 11.0f); }
         { const auto u0 = dyxy (-70, -70, s, ox), u1 = dyxy (0, 0, s, ox); Path p; p.startNewSubPath (u0); p.lineTo (u1); Path d; const float dl[] = { 4.0f, 4.0f }; PathStrokeType (1.0f).createDashedStroke (d, p, dl, 2); g.setColour (col::inkDim); g.fillPath (d); }
         Path c; for (int i = 0; i <= 240; ++i) { const float iv = -70 + i / 240.0f * 70; const auto pp = dyxy (iv, jlimit (-70.0f, 0.0f, transfer (iv)), s, ox); if (i) c.lineTo (pp); else c.startNewSubPath (pp); }
         g.setColour (col::cAcc); g.strokePath (c, PathStrokeType (2.6f));
         const auto th = dyxy (f ("thr"), f ("thr"), s, ox), re = dyxy (0, transfer (0), s, ox), ex = dyxy (gateDot(), gateDot(), s, ox);
         auto dot = [&] (Point<float> p, float r, Colour c2, float a = 1.0f) { g.setColour (c2.withAlpha (a)); g.fillEllipse (p.x - r, p.y - r, 2 * r, 2 * r); if (a >= 1) { g.setColour (Colours::black); g.drawEllipse (p.x - r, p.y - r, 2 * r, 2 * r, 2.0f); } };
-        if (f ("ratio") > 1.05f) { dot (th, 8, col::cAcc); dot (re, 7, col::cR); text (g, "thr " + String (f ("thr"), 1), th.x + 12, th.y - 8, col::cAcc, Justification::left, 11.5f);
-            text (g, f ("ratio") >= 19.9f ? String ("20:1") : String (f ("ratio"), 1) + ":1", re.x - 10, re.y - 10, col::cR, Justification::right, 11.5f); }
-        else { dot (th, 8, col::inkDim, 0.55f); text (g, "compressor off (ratio fully left)", th.x + 12, th.y - 8, col::inkDim, Justification::left, 11.5f); }
-        if (f ("ethr") > -79.5f) { dot (ex, 8, col::cM); text (g, String (b ("emode") ? "gate " : "expander ") + String (f ("ethr"), 1), ex.x + 12, ex.y - 8, col::cM, Justification::left, 11.5f); }
-        else { dot (ex, 8, col::inkDim, 0.55f); text (g, "expander / gate off", ex.x + 12, ex.y - 8, col::inkDim, Justification::left, 11.5f); }
+        if (f ("ratio") > 1.05f) { dot (th, 8, col::cAcc); dot (re, 7, col::cR); text (g, "thr " + String (f ("thr"), 1), th.x + 12, th.y + (ck > 1 ? 20.0f : -8.0f), col::cAcc, Justification::left, 11.0f);
+            text (g, f ("ratio") >= 19.9f ? String ("20:1") : String (f ("ratio"), 1) + ":1", re.x - 10, re.y - 10, col::cR, Justification::right, 11.0f); }
+        else { dot (th, 8, col::inkDim, 0.55f); text (g, "compressor off (ratio fully left)", th.x + 12, th.y - 8, col::inkDim, Justification::left, 11.0f); }
+        if (f ("ethr") > -79.5f) { dot (ex, 8, col::cM); text (g, String (b ("emode") ? "gate " : "expander ") + String (f ("ethr"), 1), ex.x + 12, ex.y - 8, col::cM, Justification::left, 11.0f); }
+        else { dot (ex, 8, col::inkDim, 0.55f); text (g, "expander / gate off", ex.x + 12, ex.y - 8, col::inkDim, Justification::left, 11.0f); }
         if (playing()) { const float li = jlimit (-70.0f, 0.0f, proc.live.lvIn.load() + totalGain() + f ("itrim")), lo = jlimit (-70.0f, 0.0f, li - proc.live.gr.load() - proc.live.eg.load() + proc.live.lift[1].load() - 0.03f * f ("lift"));
             const auto lp = dyxy (li, lo, s, ox); g.setColour (col::ink); g.fillEllipse (lp.x - 5, lp.y - 5, 10, 10); }
         // Lift meters: how much each band is turned up now
         const float lx = ox + s + 240, lt = h - 34 - s + 16, lb = h - 34; const bool on = f ("lift") > 0.5f;
-        if (lx + 150 < (float) getWidth())
+        if (lx + 150 < vw())
         {
-            text (g, on ? "LIFT " + String (roundToInt (f ("lift"))) + " %, dB up per band" : String ("lift off"), lx, h - 34 - s + 2, on ? col::cL : col::inkDim, Justification::left, 11.5f);
-            for (int i = 0; i <= 18; i += 6) { const float y = lb - (float) i / 18 * (lb - lt); g.setColour (col::grid); g.drawLine (lx, y, lx + 132, y); text (g, i ? "+" + String (i) : String ("0"), lx - 6, y + 3, col::inkDim, Justification::right, 10.5f); }
+            text (g, on ? "LIFT " + String (roundToInt (f ("lift"))) + " %, dB up per band" : String ("lift off"), lx, h - 34 - s + 2, on ? col::cL : col::inkDim, Justification::left, 11.0f);
+            for (int i = 0; i <= 18; i += 6) { const float y = lb - (float) i / 18 * (lb - lt); g.setColour (col::grid); g.drawLine (lx, y, lx + 132, y); text (g, i ? "+" + String (i) : String ("0"), lx - 6, y + 3, col::inkDim, Justification::right, 10.0f); }
             const char* nm[3] = { "low", "mid", "high" };
             for (int k = 0; k < 3; ++k)
             {
                 const float v = on && playing() ? proc.live.lift[k].load() : 0.0f, bx = lx + 6 + (float) k * 44, bh = jlimit (0.0f, 1.0f, v / 18) * (lb - lt);
                 g.setColour (col::panel2); g.fillRect (bx, lt, 30.0f, lb - lt); g.setColour (col::cL); g.fillRect (bx, lb - bh, 30.0f, bh);
-                text (g, nm[k], bx + 15, h - 20, on ? col::cL : col::inkDim, Justification::horizontallyCentred, 11.5f); if (on) text (g, "+" + String (v, 1), bx + 15, h - 6, col::cAcc, Justification::horizontallyCentred, 10.5f);
+                text (g, nm[k], bx + 15, h - 20, on ? col::cL : col::inkDim, Justification::horizontallyCentred, 11.0f); if (on) text (g, "+" + String (v, 1), bx + 15, h - 6, col::cAcc, Justification::horizontallyCentred, 10.0f);
             }
         }
-        if (f ("ds") > 1) text (g, "de-esser " + String (roundToInt (f ("ds"))) + " % at " + pvc::fmtHz (f ("dsf")), ox + 6, 16, col::cR, Justification::left, 11.5f);
+        if (f ("ds") > 1) text (g, "de-esser " + String (roundToInt (f ("ds"))) + " % at " + pvc::fmtHz (f ("dsf")), ox + 6, 16, col::cR, Justification::left, 11.0f);
     }
 
     // ---- Tube ----
@@ -367,18 +375,18 @@ public:
     }
     void paintTube (Graphics& g)
     {
-        const float w = (float) getWidth(), h = (float) getHeight(); auto T = tubeCfg(); const auto& tb = kTubes[T.id];
+        const float w = vw(), h = vh(); auto T = tubeCfg(); const auto& tb = kTubes[T.id];
         const float cw = jmin (h - 44, w * 0.3f), cx = 44, cy = 22;
         const double amp = jmin (1.5, std::pow (10.0, (playing() ? jmax (-60.0f, proc.live.lvIn.load()) + totalGain() : -12 + totalGain()) / 20.0)); T.ap = amp;
         g.setColour (col::grid); g.drawRect (cx, cy, cw, cw); g.drawVerticalLine ((int) (cx + cw / 2), cy, cy + cw); g.drawHorizontalLine ((int) (cy + cw / 2), cx, cx + cw);
-        text (g, "Transfer curve", cx, 14, col::inkDim, Justification::left, 11.5f);
+        text (g, "Transfer curve", cx, 14, col::inkDim, Justification::left, 11.0f);
         const double R = 1.5; auto mx = [&] (double v) { return cx + (float) ((v + R) / (2 * R)) * cw; }; auto my = [&] (double v) { return cy + cw - (float) ((v + R) / (2 * R)) * cw; };
         { Path p; p.startNewSubPath (mx (-R), my (-R)); p.lineTo (mx (R), my (R)); Path d; const float dl[] = { 4.0f, 4.0f }; PathStrokeType (1.0f).createDashedStroke (d, p, dl, 2); g.setColour (col::inkDim); g.fillPath (d); }
         Path c; for (int i = 0; i <= 200; ++i) { const double xv = -R + i / 200.0 * 2 * R, yv = jlimit (-R, R, tubeOut (xv, T)); if (i) c.lineTo (mx (xv), my (yv)); else c.startNewSubPath (mx (xv), my (yv)); }
         g.setColour (col::cAcc); g.strokePath (c, PathStrokeType (2.6f));
         g.setColour (col::cR); for (double a : { amp, -amp }) g.fillEllipse (mx (a) - 5, my (jlimit (-R, R, tubeOut (a, T))) - 5, 10, 10);
-        text (g, "drive now: " + String (20 * std::log10 (amp), 1) + " dBFS peak", cx, cy + cw + 16, col::cR, Justification::left, 11.5f);
-        const float hx = cx + cw + 50, hw = w - hx - 20, base = cy + cw * 0.58f; text (g, "Harmonics added at this level (dB below the fundamental)", hx, 14, col::inkDim, Justification::left, 11.5f);
+        text (g, "drive now: " + String (20 * std::log10 (amp), 1) + " dBFS peak", cx, cy + cw + 16, col::cR, Justification::left, 11.0f);
+        const float hx = cx + cw + 50, hw = w - hx - 20, base = cy + cw * 0.58f; text (g, "Harmonics added at this level (dB below the fundamental)", hx, 14, col::inkDim, Justification::left, 11.0f);
         double hm[8] {}; const int N = 512;
         for (int m = 1; m <= 8; ++m) { double a = 0, bb = 0; for (int i = 0; i < N; ++i) { const double ph = 2 * MathConstants<double>::pi * i / N, y = tubeOut (amp * std::sin (ph), T); a += y * std::sin (m * ph); bb += y * std::cos (m * ph); } hm[m - 1] = 2 * std::sqrt (a * a + bb * bb) / N; }
         const float bw = jmin (46.0f, (hw - 10) / 7); double thd = 0;
@@ -387,28 +395,28 @@ public:
             const double r = hm[i] / (hm[0] + 1e-12), dbc = 20 * std::log10 (r + 1e-6); thd += r * r;
             const float bh = (float) jlimit (0.0, 1.0, (dbc + 90) / 90) * (cw * 0.5f), bx = hx + (float) (i - 1) * (bw + 4), by = base - bh;
             g.setColour (i % 2 == 1 ? col::cM : col::cL); g.fillRect (bx, by, bw, bh);
-            text (g, "H" + String (i + 1), bx + bw / 2, base + 14, col::inkDim, Justification::horizontallyCentred, 11.5f);
-            text (g, dbc < -89 ? String ("-90") : String (roundToInt (dbc)), bx + bw / 2, by - 4, col::ink, Justification::horizontallyCentred, 10.5f);
+            text (g, "H" + String (i + 1), bx + bw / 2, base + 14, col::inkDim, Justification::horizontallyCentred, 11.0f);
+            text (g, dbc < -89 ? String ("-90") : String (roundToInt (dbc)), bx + bw / 2, by - 4, col::ink, Justification::horizontallyCentred, 10.0f);
         }
-        text (g, "even (teal) sound warm, odd (blue) sound edgy. THD " + String (std::sqrt (thd) * 100, 2) + " %", hx, base + 32, col::inkDim, Justification::left, 11.5f);
+        text (g, "even (H2, H4) sound warm, odd (H3, H5) sound edgy. THD " + String (std::sqrt (thd) * 100, 2) + " %", hx, base + 32, col::inkDim, Justification::left, 11.0f);
         const float fy = base + 54, fh = h - 30 - fy - 8;
         if (fh > 14)
         {
-            text (g, "Bandwidth", hx, fy, col::inkDim, Justification::left, 11.5f);
+            text (g, "Bandwidth", hx, fy, col::inkDim, Justification::left, 11.0f);
             Path bp; for (int i = 0; i <= 100; ++i) { const double fr = 20 * std::pow (1000.0, i / 100.0), m = 20 * std::log10 (1 / std::sqrt (1 + std::pow (fr / T.fc, 2))); const float px = hx + i / 100.0f * hw, py = fy + 8 + (float) jlimit (0.0, 1.0, -m / 12) * fh; if (i) bp.lineTo (px, py); else bp.startNewSubPath (px, py); }
-            g.setColour (col::cAcc); g.strokePath (bp, PathStrokeType (2.0f)); text (g, "-3 dB at " + pvc::fmtHz ((float) T.fc), hx + hw, fy, col::cAcc, Justification::right, 11.5f);
+            g.setColour (col::cAcc); g.strokePath (bp, PathStrokeType (2.0f)); text (g, "-3 dB at " + pvc::fmtHz ((float) T.fc), hx + hw, fy, col::cAcc, Justification::right, 11.0f);
         }
         const float k = proc.live.tubeK.load();
         text (g, "Active tube: " + String (tb.name) + " (" + tb.eu + ")  ·  " + tb.rate + "  ·  Voicing " + String (roundToInt (f ("tvoice"))) + " %  ·  Colour " + String (roundToInt (f ("tcol"))) + " %  ·  voltage "
-                 + (b ("tvolt") ? "HIGH" : "NORMAL") + (k > 0.02f && k < 0.98f ? " (settling)" : ""), w - 14, h - 8, col::cAcc, Justification::right, 12.5f);
+                 + (b ("tvolt") ? "HIGH" : "NORMAL") + (k > 0.02f && k < 0.98f ? " (settling)" : ""), w - 14, h - 8, col::cAcc, Justification::right, 12.0f);
     }
 
     // ---- GR history ----
     void paintGR (Graphics& g)
     {
-        const float w = (float) getWidth(), h = (float) getHeight(), m = 40, top = 16, bot = h - 20;
-        for (int d = 0; d <= 24; d += 6) { const float y = top + d / 24.0f * (bot - top); g.setColour (col::grid); g.drawHorizontalLine ((int) y, m, w - 14); text (g, d ? "-" + String (d) : String ("0"), m - 6, y + 3, col::inkDim, Justification::right, 10.5f); }
-        text (g, "last 8 seconds, dB of gain reduction", m, 11, col::inkDim, Justification::left, 11.5f);
+        const float w = vw(), h = vh(), m = 40, top = 16, bot = h - 20;
+        for (int d = 0; d <= 24; d += 6) { const float y = top + d / 24.0f * (bot - top); g.setColour (col::grid); g.drawHorizontalLine ((int) y, m, w - 14); text (g, d ? "-" + String (d) : String ("0"), m - 6, y + 3, col::inkDim, Justification::right, 10.0f); }
+        text (g, "last 8 seconds, dB of gain reduction", m, 11, col::inkDim, Justification::left, 11.0f);
         const std::vector<float>* ser[3] = { &gh, &eh, &dh }; const Colour cc[3] = { col::cAcc, col::cM, col::cR }; const char* nm[3] = { "compressor", "expander / gate", "de-esser" };
         for (int k = 0; k < 3; ++k)
         {
@@ -416,7 +424,7 @@ public:
             for (size_t i = 0; i < a.size(); ++i) p.lineTo (m + (float) i / n * (w - m - 14), top + jlimit (0.0f, 1.0f, a[i] / 24) * (bot - top));
             p.lineTo (w - 14, top); p.closeSubPath();
             g.setColour (cc[k].withAlpha (0.35f)); g.fillPath (p); g.setColour (cc[k]); g.strokePath (p, PathStrokeType (2.0f));
-            text (g, nm[k], w - 20 - k * 110, bot + 14, cc[k], Justification::right, 11.5f);
+            text (g, nm[k], w - 20 - k * 110, bot + 14, cc[k], Justification::right, 11.0f);
         }
     }
 
@@ -435,47 +443,47 @@ public:
         StringArray on; if (f ("ratio") > 1.05f) on.add (String (f ("ratio"), 1) + ":1"); if (f ("lift") > 0.5f) on.add ("lift " + String (roundToInt (f ("lift"))) + " %"); if (f ("ds") > 1) on.add ("de-ess"); bs.push_back ({ "Comp, Lift, de-ess", on.isEmpty() ? String ("off") : on.joinIntoString (", "), ! on.isEmpty(), 0 });
         if (! pre) bs.push_back (eqb);
         bs.push_back ({ "Output", pvc::formatValue ("out", f ("out")), true, 0 }); bs.push_back ({ "TP limiter", b ("lim") ? "-1.2 dBFS" : "off", b ("lim"), 2 });
-        const float w = (float) getWidth(), h = (float) getHeight(), n = (float) bs.size(), gap = 26, bw = (w - 60 - gap * (n - 1)) / n, y = h / 2 - 50;
+        const float w = vw(), h = vh(), n = (float) bs.size(), gap = 26, bw = (w - 60 - gap * (n - 1)) / n, y = h / 2 - 50;
         for (size_t i = 0; i < bs.size(); ++i)
         {
             const Rectangle<float> r (30 + (float) i * (bw + gap), y, bw, 100);
             g.setColour (bs[i].on ? Colour (0xff12201c) : col::panel); g.fillRoundedRectangle (r, 6); g.setColour (bs[i].on ? col::cL : col::line); g.drawRoundedRectangle (r, 6, 1.5f);
-            g.setColour (bs[i].on ? col::ink : col::inkDim); g.setFont (labelFont (18.0f, true)); g.drawText (bs[i].t.toUpperCase(), r.withHeight (60), Justification::centred);
-            g.setColour (col::cL); g.setFont (monoFont (12.0f)); g.drawText (bs[i].s, r.withTrimmedTop (56).withHeight (24), Justification::centred);
+            g.setColour (bs[i].on ? col::ink : col::inkDim); g.setFont (labelFont (18.0f, true)); g.drawFittedText (bs[i].t.toUpperCase(), r.withHeight (60).reduced (5, 0).toNearestInt(), Justification::centred, 1, 0.7f);
+            g.setColour (col::cL); g.setFont (monoPx (10.0f)); g.drawFittedText (bs[i].s, r.withTrimmedTop (56).withHeight (24).reduced (4, 0).toNearestInt(), Justification::centred, 1, 0.6f);
             if (i + 1 < bs.size()) { Path a; a.addArrow ({ r.getRight() + 3, r.getCentreY(), r.getRight() + gap - 3, r.getCentreY() }, 2.0f, 10, 8); g.setColour (col::inkDim); g.fillPath (a); }
             if (bs[i].act) flowBoxes.push_back ({ r, bs[i].act });
         }
-        text (g, "Click EQ to move it before or after the dynamics; click the limiter to switch it.", 30, h - 14, col::inkDim, Justification::left, 11.5f);
+        text (g, "Click EQ to move it before or after the dynamics; click the limiter to switch it.", 30, h - 14, col::inkDim, Justification::left, 11.0f);
     }
 
     void paint (Graphics& g) override
     {
-        g.fillAll (col::disp);
+        g.fillAll (col::disp); g.addTransform (AffineTransform::scale (ck));
         switch (view) { case 0: paintEQ (g); break; case 1: paintDyn (g); break; case 2: paintTube (g); break; case 3: paintGR (g); break; case 4: paintFlow (g); break; default: break; }
     }
     int nearest (Point<float> p) const { int best = -1; float bd = 2500; int k = 0; for (auto& n : nodes()) { const float d = p.getDistanceSquaredFrom ({ n.x, n.y }); if (d < bd) { bd = d; best = k; } ++k; } return best; }
     void mouseDown (const MouseEvent& e) override
     {
-        if (view == 0) { drag = nearest (e.position); repaint(); }
+        if (view == 0) { drag = nearest (pt (e)); repaint(); }
         else if (view == 1)
         {
             float s, ox; const auto th = dyxy (f ("thr"), f ("thr"), s, ox), re = dyxy (0, transfer (0), s, ox), ex = dyxy (gateDot(), gateDot(), s, ox);
-            float bd = 900; dragDyn = 0; int k = 1; for (auto p : { th, re, ex }) { const float d = e.position.getDistanceSquaredFrom (p); if (d < bd) { bd = d; dragDyn = k; } ++k; }
+            float bd = 900; dragDyn = 0; int k = 1; for (auto p : { th, re, ex }) { const float d = pt (e).getDistanceSquaredFrom (p); if (d < bd) { bd = d; dragDyn = k; } ++k; }
         }
-        else if (view == 4) for (auto& [r, a] : flowBoxes) if (r.contains (e.position)) { if (a == 1) set ("eqpre", b ("eqpre") ? 0.0f : 1.0f); else set ("lim", b ("lim") ? 0.0f : 1.0f); }
+        else if (view == 4) for (auto& [r, a] : flowBoxes) if (r.contains (pt (e))) { if (a == 1) set ("eqpre", b ("eqpre") ? 0.0f : 1.0f); else set ("lim", b ("lim") ? 0.0f : 1.0f); }
     }
     void mouseDrag (const MouseEvent& e) override
     {
         if (view == 0 && drag >= 0)
         {
-            const auto n = nodes()[(size_t) drag]; const double fr = xf (e.position.x);
-            set (n.g, (float) jlimit (-15.0, 15.0, std::round (yd (e.position.y) * 10) / 10));
+            const auto n = nodes()[(size_t) drag]; const double fr = xf (pt (e).x);
+            set (n.g, (float) jlimit (-15.0, 15.0, std::round (yd (pt (e).y) * 10) / 10));
             if (drag == 0) set ("lf", fr < 87 ? 0.0f : 1.0f); else if (drag == 3) set ("hf", fr < 8660 ? 0.0f : 1.0f);
             else set (n.fr, (float) fr);
         }
         else if (view == 1 && dragDyn)
         {
-            float s, ox; const auto a = dyxy (-70, -70, s, ox); const float inv = -70 + (e.position.x - ox) / s * 70, outv = -70 + (a.y - e.position.y) / s * 70;
+            float s, ox; const auto a = dyxy (-70, -70, s, ox); const float inv = -70 + (pt (e).x - ox) / s * 70, outv = -70 + (a.y - pt (e).y) / s * 70;
             if (dragDyn == 1) set ("thr", jlimit (-64.0f, -4.0f, std::round (inv * 2) / 2));
             else if (dragDyn == 3) set ("ethr", jlimit (-80.0f, 0.0f, std::round ((inv - gateX (0)) * 2) / 2));
             else { const float d = outv - f ("thr"); set ("ratio", d < 0.4f ? 20.0f : jlimit (1.0f, 20.0f, std::round ((0 - f ("thr")) / jmax (0.3f, d) * 10) / 10)); }
@@ -484,7 +492,7 @@ public:
     void mouseUp (const MouseEvent&) override { drag = -1; dragDyn = 0; repaint(); }
     void mouseWheelMove (const MouseEvent& e, const MouseWheelDetails& w) override
     {
-        if (view != 0) return; const int k = nearest (e.position); if (k < 0) return;
+        if (view != 0) return; const int k = nearest (pt (e)); if (k < 0) return;
         const auto n = nodes()[(size_t) k]; if (auto* p = proc.apvts.getParameter (n.q)) p->setValueNotifyingHost (jlimit (0.0f, 1.0f, p->getValue() + (w.deltaY > 0 ? 0.03f : -0.03f)));
     }
     String getTooltip() override
@@ -496,7 +504,7 @@ public:
         return proc.bubbles ? String (t[jlimit (0, 5, view)]) : String();
     }
 private:
-    PurrVoiceProcessor& proc; dsp::FFT fft; dsp::WindowingFunction<float> win;
+    float ck; PurrVoiceProcessor& proc; dsp::FFT fft; dsp::WindowingFunction<float> win;
     std::array<float, 2 * PurrVoiceProcessor::specN> buf {}; std::vector<float> spec, gh, eh, dh; TextEditor notes; int drag = -1, dragDyn = 0;
 };
 
@@ -604,10 +612,12 @@ public:
         setColour (TooltipWindow::backgroundColourId, Colour (0xff1c1d22)); setColour (TooltipWindow::textColourId, col::ink); setColour (TooltipWindow::outlineColourId, col::line);
         setColour (TextButton::buttonColourId, Colour (0xff1c1d22)); setColour (TextButton::textColourOffId, col::ink); setColour (TextEditor::backgroundColourId, Colour (0xff101115));
     }
-    Font getComboBoxFont (ComboBox&) override { return labelFont (13.0f, true); }
-    Font getPopupMenuFont() override { return labelFont (22.0f); }
+    int ts = 0; float comboPx = 11;   // the text size of this window
+    float big (float a, float b, float c) const { return ts == 2 ? c : ts == 1 ? b : a; }
+    Font getComboBoxFont (ComboBox&) override { return labelPx (comboPx, true, 0.02f); }
+    Font getPopupMenuFont() override { return labelFont (big (22, 26, 31)); }
     // menus open inside the plugin window, not as windows of their own: hosts keep those behind, or on another screen
-    PopupMenu::Options getOptionsForComboBoxPopupMenu (ComboBox& b, Label& l) override { return LookAndFeel_V4::getOptionsForComboBoxPopupMenu (b, l).withParentComponent (menuParent).withStandardItemHeight (30); }
+    PopupMenu::Options getOptionsForComboBoxPopupMenu (ComboBox& b, Label& l) override { return LookAndFeel_V4::getOptionsForComboBoxPopupMenu (b, l).withParentComponent (menuParent).withStandardItemHeight ((int) big (30, 36, 42)); }
     Component* menuParent = nullptr;
     Font getTextButtonFont (TextButton&, int) override { return labelFont (15.0f, true); }
     Rectangle<int> getTooltipBounds (const String& t, Point<int> pos, Rectangle<int> parent) override
@@ -620,41 +630,41 @@ public:
         g.fillAll (Colour (0xff1c1d22)); g.setColour (col::cL.withAlpha (0.6f)); g.drawRect (0, 0, w, h);
         layoutTip (t).draw (g, Rectangle<float> (9.0f, 7.0f, (float) w - 18.0f, (float) h - 14.0f));
     }
-    static TextLayout layoutTip (const String& t)
+    TextLayout layoutTip (const String& t) const
     {
         AttributedString s; const auto head = t.upToFirstOccurrenceOf ("\n", false, false), body = t.fromFirstOccurrenceOf ("\n", false, false);
-        s.append (head + (body.isNotEmpty() ? "\n" : ""), labelFont (15.0f, true), col::cL); if (body.isNotEmpty()) s.append (body, labelFont (14.0f), col::ink);
-        TextLayout tl; tl.createLayout (s, 340.0f); return tl;
+        s.append (head + (body.isNotEmpty() ? "\n" : ""), labelFont (big (15, 18, 21), true), col::cL); if (body.isNotEmpty()) s.append (body, labelFont (big (14, 17, 20)), col::ink);
+        TextLayout tl; tl.createLayout (s, big (340, 400, 460)); return tl;
     }
 };
 
 //==============================================================================
 struct PurrVoiceEditor::Content : public Component
 {
-    Content (PurrVoiceEditor& o, PurrVoiceProcessor& p) : owner (o), proc (p), display (p)
+    Content (PurrVoiceEditor& o, PurrVoiceProcessor& p, const L::Lay& l) : lay (l), owner (o), proc (p), display (p, l)
     {
-        laf.menuParent = this; setLookAndFeel (&laf); applyLook();
+        laf.ts = lay.ts; laf.comboPx = lay.f_tubeSel; laf.menuParent = this; setLookAndFeel (&laf); applyLook();
         // the walnut wood cheeks of the suite (same files as cat-ui assets/wood, see catui::drawWoodCheeks)
         woodL = ImageCache::getFromMemory (BinaryData::woodleft_jpg, BinaryData::woodleft_jpgSize); woodR = ImageCache::getFromMemory (BinaryData::woodright_jpg, BinaryData::woodright_jpgSize);
-        for (auto& k : L::knobs) if (auto* prm = proc.apvts.getParameter (k.id)) { auto* w = new KnobW (*prm, k, proc.bubbles); if (String (k.id) == "rel") w->hwRange = proc.apvts.getRawParameterValue ("hwr"); addAndMakeVisible (knobs.add (w)); }
-        for (auto& l : L::leds) if (auto* prm = proc.apvts.getParameter (String (l.id) == "byp" ? "power" : l.id)) addAndMakeVisible (leds.add (new LedW (*prm, l, proc.bubbles)));
-        for (int i = 0; i < (int) std::size (L::sws); ++i)
-        { const String id (L::sws[i].id); if (auto* prm = proc.apvts.getParameter (id == "eqpos" ? "eqpre" : id)) addAndMakeVisible (sws.add (new SwitchW (*prm, i, proc.bubbles))); }
+        for (auto& k : lay.knobs) if (auto* prm = proc.apvts.getParameter (k.id)) { auto* w = new KnobW (*prm, k, proc.bubbles); if (String (k.id) == "rel") w->hwRange = proc.apvts.getRawParameterValue ("hwr"); addAndMakeVisible (knobs.add (w)); }
+        for (auto& l2 : lay.leds) if (auto* prm = proc.apvts.getParameter (String (l2.id) == "byp" ? "power" : l2.id)) addAndMakeVisible (leds.add (new LedW (*prm, l2, proc.bubbles, lay.ts > 0)));
+        for (auto& sd : lay.sws)
+        { const String id (sd.id); if (auto* prm = proc.apvts.getParameter (id == "eqpos" ? "eqpre" : id)) addAndMakeVisible (sws.add (new SwitchW (*prm, sd, proc.bubbles, lay.ts > 0))); }
         addAndMakeVisible (display);
         // tube menu
-        tubeBox.setBounds (ri (L::tubeSel)); for (int i = 0; i < purrvc::kNumTubes; ++i) tubeBox.addItem (String (kTubes[i].name) + " · " + String (kTubes[i].eu).upToFirstOccurrenceOf (" /", false, false) + (String (kTubes[i].eu).contains ("aged") ? " aged" : ""), i + 1);
+        tubeBox.setBounds (ri (lay.tubeSel)); for (int i = 0; i < purrvc::kNumTubes; ++i) tubeBox.addItem (String (kTubes[i].name) + " · " + String (kTubes[i].eu).upToFirstOccurrenceOf (" /", false, false) + (String (kTubes[i].eu).contains ("aged") ? " aged" : ""), i + 1);
         tubeAttach = std::make_unique<ComboBoxParameterAttachment> (*proc.apvts.getParameter ("tube"), tubeBox); addAndMakeVisible (tubeBox);
         tubeBox.setTooltip ("Tube\nPick the tube type: cat names, the real type in small text. Each has its own curve, voicing, bandwidth, sag and noise.");
         // header and tabs
         auto add = [this] (const L::R& r, String tip, std::function<void()> fn) { addAndMakeVisible (hits.add (new HitButton (r, tip, std::move (fn)))); };
-        add (L::pPrev, "Previous preset", [this] { step (-1); }); add (L::pNext, "Next preset", [this] { step (1); });
-        add (L::pName, "Presets\nClick to pick a preset. Double-click to rename your own.", [this] { presetMenu(); });
-        add (L::pSave, "Save\nSave the sound as your own preset.", [this] { savePreset(); }); add (L::pMore, "More\nRename, delete, export, import, init.", [this] { moreMenu(); });
-        add (L::bHelp, "Guide", [this] { guide(); }); add (L::bSet, "Settings", [this] { settings(); }); add (L::bAbout, "About & Support", [this] { about(); });
-        for (int i = 0; i < (int) std::size (L::tabs); ++i) add (L::tabs[i].r, {}, [this, i] { setView (i); });
+        add (lay.pPrev, "Previous preset", [this] { step (-1); }); add (lay.pNext, "Next preset", [this] { step (1); });
+        add (lay.pName, "Presets\nClick to pick a preset. Double-click to rename your own.", [this] { presetMenu(); });
+        add (lay.pSave, "Save\nSave the sound as your own preset.", [this] { savePreset(); }); add (lay.pMore, "More\nRename, delete, export, import, init.", [this] { moreMenu(); });
+        add (lay.bHelp, "Guide", [this] { guide(); }); add (lay.bSet, "Settings", [this] { settings(); }); add (lay.bAbout, "About & Support", [this] { about(); });
+        for (int i = 0; i < (int) std::size (lay.tabs); ++i) add (lay.tabs[i].r, {}, [this, i] { setView (i); });
         auto cycle = [this] (const char* id) { if (auto* p = proc.apvts.getParameter (id)) { const int v = ((int) p->convertFrom0to1 (p->getValue()) + 1) % 5; p->beginChangeGesture(); p->setValueNotifyingHost (p->convertTo0to1 ((float) v)); p->endChangeGesture(); } repaint(); };
-        add (L::hpsB, "High pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("hps"); });
-        add (L::lpsB, "Low pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("lps"); });
+        add (lay.hpsB, "High pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("hps"); });
+        add (lay.lpsB, "Low pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("lps"); });
         setWantsKeyboardFocus (true);
     }
     ~Content() override { setLookAndFeel (nullptr); }
@@ -666,41 +676,47 @@ struct PurrVoiceEditor::Content : public Component
     {
         const float px = g.getInternalContext().getPhysicalPixelScaleFactor(); faceWant = jlimit (400, face.getWidth(), roundToInt (px * (float) L::W));
         g.setImageResamplingQuality (Graphics::highResamplingQuality);
-        g.drawImage (faceFit.isValid() ? faceFit : face, Rectangle<float> (0, 0, (float) L::W, (float) L::H));
-        g.drawImage (woodL, Rectangle<float> (0, 0, (float) kCheek, (float) L::H)); g.drawImage (woodR, Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) L::H));
-        g.setColour (Colours::black.withAlpha (0.6f)); g.drawRect (Rectangle<float> (0, 0, (float) kCheek, (float) L::H), 1.0f); g.drawRect (Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) L::H), 1.0f);
+        g.drawImage (faceFit.isValid() ? faceFit : face, Rectangle<float> (0, 0, (float) L::W, (float) lay.H));
+        g.drawImage (woodL, Rectangle<float> (0, 0, (float) kCheek, (float) lay.H)); g.drawImage (woodR, Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) lay.H));
+        g.setColour (Colours::black.withAlpha (0.6f)); g.drawRect (Rectangle<float> (0, 0, (float) kCheek, (float) lay.H), 1.0f); g.drawRect (Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) lay.H), 1.0f);
         // active tab
         static const char* tn[] = { "EQ", "DYNAMICS", "TUBE", "GR HISTORY", "SIGNAL FLOW", "RECALL NOTES" };
-        { const auto r = rf (L::tabs[view].r); g.setColour (Colour (0xff0d2622)); g.fillRoundedRectangle (r, 2); g.setColour (col::cL); g.drawRoundedRectangle (r.reduced (0.5f), 2, 1.0f);
-          g.setFont (labelFont (14.0f, true, 0.12f)); g.drawText (tn[view], r, Justification::centred); }
+        { const auto r = rf (lay.tabs[view].r); g.setColour (Colour (0xff0d2622)); g.fillRoundedRectangle (r, 2); g.setColour (col::cL); g.drawRoundedRectangle (r.reduced (0.5f), 2, 1.0f);
+          g.setFont (labelPx (lay.f_tab, true, lay.ts ? 0.06f : 0.1f)); g.drawText (tn[view], r, Justification::centred); }
         // preset name
-        g.setColour (col::ink); g.setFont (monoFont (16.0f)); g.drawText (proc.presetName, rf (L::pName).withTrimmedLeft (12).withTrimmedRight (40), Justification::centredLeft, true);
+        g.setColour (col::ink); g.setFont (monoPx (lay.f_pName)); g.drawText (proc.presetName, rf (lay.pName).withTrimmedLeft (12).withTrimmedRight (40), Justification::centredLeft, true);
         // preamp readouts
         const float tk = proc.live.tubeK.load(), gain = 0.6f * f ("gpos") - (f ("pad") > 0.5f ? 20.0f : 0.0f) + 1.5f * tk;
-        g.setColour (col::inkDim); g.setFont (monoFont (12.0f)); g.drawText ("gain " + pvc::fmtDb (gain), rf (L::gTot).withTrimmedLeft (-60).expanded (0, 2), Justification::centredRight, false);
+        g.setColour (col::inkDim); g.setFont (monoPx (lay.f_gTot)); g.drawText ("gain " + pvc::fmtDb (gain), rf (lay.gTot).withTrimmedLeft (-80).expanded (0, 2), Justification::centredRight, false);
         const auto& tb = kTubes[jlimit (0, 9, (int) f ("tube"))];
-        g.setColour (col::cAcc); g.setFont (labelFont (14.0f, true)); { const auto rr = rf (L::tRate); g.drawText (tb.rate, Rectangle<float> (rr.getRight() - 80, rr.getY() - 2, 80, rr.getHeight() + 4), Justification::centredRight, false); }
-        for (int i = 0; i < 4; ++i) { const auto d = rf (L::tDots); const float s = d.getHeight() - 1; g.setColour (i < tb.lvl ? col::cAcc : Colour (0xff3a3d48)); g.fillEllipse (d.getX() + (float) i * (s + 1.5f), d.getY() + 0.5f, s, s); }
-        { const auto r = rf (L::tLine); g.setColour (col::ink); g.setFont (labelFont (16.0f, true)); g.drawText (tb.name, r.withHeight (15), Justification::topLeft, false);
-          g.setColour (col::inkDim); g.setFont (labelFont (10.0f)); g.drawText (String (tb.eu).toUpperCase(), r.withTrimmedTop (16), Justification::topLeft, false); }
-        { const float tgt = f ("tvolt") > 0.5f ? 1.0f : 0.0f, left = std::abs (tgt - tk), done = 1 - left; const auto r = rf (L::settleB);
+        g.setColour (col::cAcc); g.setFont (labelPx (lay.f_tRate, true)); { const auto rr = rf (lay.tRate); g.drawText (tb.rate, Rectangle<float> (rr.getRight() - 110, rr.getY() - 2, 110, rr.getHeight() + 4), Justification::centredRight, false); }
+        for (int i = 0; i < 4; ++i) { const auto d = rf (lay.tDots); g.setColour (i < tb.lvl ? col::cAcc : Colour (0xff3a3d48)); g.fillEllipse (d.getX() + 3 + (float) i * 12, d.getCentreY() - 4.5f, 9, 9); }
+        { const auto r = rf (lay.tLine); g.setColour (col::ink); g.setFont (labelPx (lay.f_tLine, true)); const float n = lay.f_tLine * 1.12f; g.drawText (tb.name, r.withHeight (n), Justification::centredLeft, false);
+          g.setColour (col::inkDim); g.setFont (labelPx (lay.f_tLineS)); g.drawText (String (tb.eu).toUpperCase(), Rectangle<float> (r.getX(), r.getY() + n + 1, r.getWidth() + 20, lay.f_tLineS * 1.2f), Justification::centredLeft, false); }
+        { const float tgt = f ("tvolt") > 0.5f ? 1.0f : 0.0f, left = std::abs (tgt - tk), done = 1 - left; const auto r = rf (lay.settleB);
           g.setColour (Colour (0xff2a2c34)); g.fillRoundedRectangle (r, 2); g.setColour (col::cL); g.fillRoundedRectangle (r.withWidth (r.getWidth() * done), 2);
-          g.setColour (col::ink); g.setFont (labelFont (11.0f, true, 0.12f)); g.drawText (left > 0.03f ? "SETTLING " + String (roundToInt (done * 100)) + " %" : String ("SETTLED"), rf (L::settleT), Justification::centredLeft, false); }
+          g.setColour (col::inkDim); g.setFont (labelPx (lay.f_settleT, false, 0.1f)); g.drawText (left > 0.03f ? "SETTLING " + String (roundToInt (done * 100)) + " %" : String ("SETTLED"), rf (lay.settleT).withTrimmedRight (-60), Justification::centredLeft, false); }
         // dynamics GR meter
-        { const auto r = rf (L::cvGR); g.setColour (col::disp); g.fillRect (r); const float bw = (r.getWidth() - 44) / 24, gr = jmin (24.0f, mGr);
+        { Rectangle<float> r; const Zoom zz (g, lay.cvGR, lay.ck, r); g.setColour (col::disp); g.fillRect (r); const float bw = (r.getWidth() - 44) / 24, gr = jmin (24.0f, mGr);
           for (int i = 0; i < 24; ++i) { const bool on = gr >= (float) i + 0.5f; g.setColour ((i >= 16 ? col::cR : i >= 6 ? col::cAcc : col::cL).withAlpha (on ? 1.0f : 0.15f)); g.fillRect (r.getX() + 6 + (float) i * bw, r.getY() + 8, bw - 1.5f, 16.0f); }
-          for (int d : { 0, 3, 6, 12, 18, 24 }) text (g, String (d), r.getX() + 6 + (float) d * bw, r.getBottom() - 6, col::inkDim, Justification::horizontallyCentred, 9.5f);
+          for (int d : { 0, 3, 6, 12, 18, 24 }) text (g, String (d), r.getX() + 6 + (float) d * bw, r.getBottom() - 6, col::inkDim, Justification::horizontallyCentred, 9.0f);
           const float br = mEg <= 0.2f ? 0.1f : mEg < 5 ? 0.45f : 1.0f; g.setColour (col::cAcc.withAlpha (br)); g.fillEllipse (r.getRight() - 26, r.getY() + 9, 16, 16); }
         { static const char* sl[5] = { "6 dB/OCT", "12 dB/OCT", "24 dB/OCT", "48 dB/OCT", "96 dB/OCT" }; int k = 0;
-          for (auto r0 : { L::hpsB, L::lpsB }) { const auto r = rf (r0); g.setColour (Colour (0xff101115)); g.fillRoundedRectangle (r, 3); g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1.0f);
-            g.setColour (col::cAcc); g.setFont (monoFont (11.5f)); g.drawText (sl[jlimit (0, 4, (int) f (k ? "lps" : "hps"))], r, Justification::centred, false); ++k; } }
+          for (auto r0 : { lay.hpsB, lay.lpsB }) { const auto r = rf (r0); g.setColour (Colour (0xff101115)); g.fillRoundedRectangle (r, 3); g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1.0f);
+            g.setColour (col::cAcc); g.setFont (lay.ts ? labelPx (lay.f_hpsB, true, 0.02f) : monoPx (lay.f_hpsB)); g.drawText (sl[jlimit (0, 4, (int) f (k ? "lps" : "hps"))], r, Justification::centred, false); ++k; } }
         { const bool hw = f ("hwr") > 0.5f; const String t[3] = { hw ? "300ms" : "3ms", hw ? "1s" : "100ms", hw ? "100ms" : "0.1ms" }; int k = 0;   // corner scale of the Release knob
-          for (auto r0 : { L::relC0, L::relC1, L::relC2 }) { const auto r = rf (r0); g.setColour (col::inkDim); g.setFont (monoFont (12.0f)); g.drawText (t[k], k == 1 ? r.withWidth (90) : r.withTrimmedLeft (-60), k == 1 ? Justification::centredLeft : Justification::centredRight, false); ++k; } }
+          for (auto r0 : { lay.relC0, lay.relC1, lay.relC2 }) { const auto r = rf (r0); g.setColour (col::inkDim); g.setFont (lay.ts ? labelPx (lay.f_relC0, true, 0.02f) : monoPx (lay.f_relC0)); g.drawText (t[k], k == 1 ? r.withWidth (90) : r.withTrimmedLeft (-60), k == 1 ? Justification::centredLeft : Justification::centredRight, false); ++k; } }
         paintVU (g); paintMeters (g); paintRo (g);
     }
+    // meters and displays of the larger text sizes are drawn ck times larger, from their top left corner; r becomes their area in drawing units
+    struct Zoom
+    {
+        Zoom (Graphics& g, const L::R& q, float k, Rectangle<float>& r) : ss (g) { g.addTransform (AffineTransform::scale (k).translated ((float) q.x, (float) q.y)); r = { 0, 0, (float) q.w / k, (float) q.h / k }; }
+        Graphics::ScopedSaveState ss;
+    };
     void paintVU (Graphics& g)
     {
-        const auto r = rf (L::cvVU); g.setColour (Colour (0xffe9dfb8)); g.fillRect (r); const float w = r.getWidth(), h = r.getHeight(), cx = r.getX() + w / 2, cy = r.getY() + h + 22, R = h + 2;
+        Rectangle<float> r; const Zoom zz (g, lay.cvVU, lay.ck, r); g.setColour (Colour (0xffe9dfb8)); g.fillRect (r); const float w = r.getWidth(), h = r.getHeight(), cx = r.getX() + w / 2, cy = r.getY() + h + 22, R = h + 2;
         auto ang = [] (float vu) { return -MathConstants<float>::halfPi - 0.82f + (jlimit (-20.0f, 3.0f, vu) + 20) / 23 * 1.64f; };
         for (int v : { -20, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 })
         {
@@ -714,7 +730,7 @@ struct PurrVoiceEditor::Content : public Component
     }
     void paintMeters (Graphics& g)
     {
-        const auto r = rf (L::cvM); g.setColour (col::disp); g.fillRect (r);
+        Rectangle<float> r; const Zoom zz (g, lay.cvM, lay.ck, r); g.setColour (col::disp); g.fillRect (r);
         const float x0 = r.getX() + 26, x1 = r.getRight() - 52, lo = -50, sw = (x1 - x0) / 50, rh = (r.getHeight() - 26) / 2 - 3;
         const float lv[2] = { mAl, mAr }, pk[2] = { mPl, mPr };
         for (int k = 0; k < 2; ++k)
@@ -725,18 +741,18 @@ struct PurrVoiceEditor::Content : public Component
             const bool clip = pk[k] > -0.2f; g.setColour (col::cR.withAlpha (clip ? 1.0f : 0.2f)); g.fillRect (x1 + 8, y, 38.0f, rh);
             if (k == 0) text (g, "CLIP", x1 + 27, y + rh / 2 + 3, clip ? Colours::white : col::inkDim, Justification::horizontallyCentred, 9.0f);
         }
-        for (int d : { -50, -40, -30, -20, -10, -5, 0 }) text (g, String (d), x0 + (d - lo) / (0 - lo) * (x1 - x0), r.getBottom() - 3, d == -20 ? col::cAcc : col::inkDim, Justification::horizontallyCentred, 9.5f);
+        for (int d : { -50, -40, -30, -20, -10, -5, 0 }) if (! (lay.ts && d == -5) && ! (lay.ts == 2 && d != -40 && d != -20 && d != 0)) text (g, String (d), x0 + (d - lo) / (0 - lo) * (x1 - x0), r.getBottom() - 3, d == -20 ? col::cAcc : col::inkDim, Justification::horizontallyCentred, 9.0f);
     }
     void paintRo (Graphics& g)
     {
         auto fmt = [] (float v) { return v > -89 ? String (v, 1) : String ("-inf"); }; auto gr = [] (float v) { return v > 0.05f ? "-" + String (v, 1) : String ("0.0"); };
         const String rows[7][2] = { { "In peak", fmt (mIn) }, { "Out peak", fmt (mOut) }, { "Comp GR", gr (mGr) }, { "Exp/gate", gr (mEg) }, { "De-ess GR", gr (mDg) },
                                     { "Tube", kTubes[jlimit (0, 9, (int) f ("tube"))].name }, { "Voltage", f ("tvolt") > 0.5f ? "HIGH" : "NORMAL" } };
-        const auto r = rf (L::ro); const float cw = r.getWidth() / 2, rh = 17;
+        const auto r = rf (lay.ro); const float cw = r.getWidth() / 2, rh = lay.f_roRow;
         for (int i = 0; i < 7; ++i)
         {
-            const Rectangle<float> c (r.getX() + (float) (i % 2) * cw + (i % 2 ? 6.0f : 0.0f), r.getY() + (float) (i / 2) * rh, cw - 12, rh);
-            g.setColour (col::inkDim); g.setFont (monoFont (12.0f)); g.drawText (rows[i][0], c, Justification::centredLeft, false);
+            const Rectangle<float> c (r.getX() + (float) (i % 2) * cw + (i % 2 ? 6.0f : 0.0f), r.getY() + (float) (i / 2) * rh, cw - 8, lay.f_ro * 1.32f);
+            g.setColour (col::inkDim); g.setFont (monoPx (lay.f_ro)); g.drawText (rows[i][0], c, Justification::centredLeft, false);
             g.setColour (col::cAcc); g.drawText (rows[i][1], c, Justification::centredRight, false);
         }
     }
@@ -754,8 +770,8 @@ struct PurrVoiceEditor::Content : public Component
         if (lookShown != proc.look) applyLook();
         if (faceWant > 0 && (! faceFit.isValid() || faceFit.getWidth() != faceWant)) { faceFit = shrink (face, faceWant); repaint(); }
         display.tick();
-        for (auto r : { L::cvGR, L::cvVU, L::cvM, L::ro, L::gTot, L::settleB, L::settleT, L::hpsB, L::lpsB, L::relC0, L::relC1, L::relC2 }) repaint (ri (r).expanded (32, 4));
-        if (proc.presetName != shownName) { shownName = proc.presetName; repaint (ri (L::pName)); }
+        for (auto r : { lay.cvGR, lay.cvVU, lay.cvM, lay.ro, lay.gTot, lay.settleB, lay.settleT, lay.hpsB, lay.lpsB, lay.relC0, lay.relC1, lay.relC2 }) repaint (ri (r).expanded (80, 4));
+        if (proc.presetName != shownName) { shownName = proc.presetName; repaint (ri (lay.pName)); }
     }
     void mouseDoubleClick (const MouseEvent& e) override { if (e.x < kCheek || e.x > L::W - kCheek) owner.resetZoom(); }
     bool keyPressed (const KeyPress& k) override
@@ -795,8 +811,8 @@ struct PurrVoiceEditor::Content : public Component
     void applyLook()
     {
         lookShown = proc.look; col::use (proc.look); laf.refresh();
-        face = proc.look == 1 ? ImageCache::getFromMemory (BinaryData::faceplatenavy_png, BinaryData::faceplatenavy_pngSize) : proc.look == 2 ? ImageCache::getFromMemory (BinaryData::faceplatesoda_png, BinaryData::faceplatesoda_pngSize)
-                              : ImageCache::getFromMemory (BinaryData::faceplate_png, BinaryData::faceplate_pngSize);
+        static const char* const nm[3][3] = { { "faceplate_png", "faceplatel_png", "faceplatexl_png" }, { "faceplatenavy_png", "faceplatenavyl_png", "faceplatenavyxl_png" }, { "faceplatesoda_png", "faceplatesodal_png", "faceplatesodaxl_png" } };
+        int bytes = 0; const char* data = BinaryData::getNamedResource (nm[jlimit (0, 2, lookShown)][lay.ts], bytes); face = ImageCache::getFromMemory (data, bytes);
         faceFit = {}; if (faceWant > 0) faceFit = shrink (face, faceWant);
         display.lookChanged(); sendLookAndFeelChange(); repaint();
     }
@@ -814,7 +830,7 @@ struct PurrVoiceEditor::Content : public Component
     }
     // ---- cards: drawn inside the plugin window, never a window of their own ----
     Sheet& card (const String& title) { const int id = ++sheetId; const SafePointer<Content> sp (this); sheet = std::make_unique<Sheet> (title, [sp, id] { MessageManager::callAsync ([sp, id] { if (sp && sp->sheetId == id) { sp->sheet.reset(); sp->grabKeyboardFocus(); } }); }); return *sheet; }   // a card only closes itself, never the next one
-    void show() { addAndMakeVisible (*sheet); sheet->setBounds (getLocalBounds()); sheet->build(); }
+    void show() { const float k = laf.big (1, 1.12f, 1.25f); addAndMakeVisible (*sheet); sheet->setTransform (AffineTransform::scale (k)); sheet->setBounds (0, 0, (int) std::ceil ((float) getWidth() / k), (int) std::ceil ((float) getHeight() / k)); sheet->build(); }
     void ask (const String& title, const String& msg, const String& def, std::function<void (String)> done)
     { const SafePointer<Content> sp (this); auto& c = card (title); c.text (msg); c.edit (def); c.button ("Cancel", {}); c.button ("OK", [this, sp, done] { const String s = sheet->editText(); if (s.isNotEmpty()) MessageManager::callAsync ([done, s, sp] { if (sp) done (s); }); }, true); show(); }
     void info (const String& title, const String& msg) { auto& c = card (title); c.text (msg); c.button ("Close", {}, true); show(); }
@@ -857,7 +873,7 @@ struct PurrVoiceEditor::Content : public Component
         c.head ("Views"); c.text ("EQ: drag the four dots, wheel for Q. Dynamics: drag the threshold, the ratio end and the expander or gate dot. Tube, GR history, Signal flow and Recall notes show the rest. Keys 1 to 6 switch the view, B toggles Power.");
         c.head ("Expander and gate"); c.text ("They only turn the sound down while it is quieter than the threshold. Raise the threshold until the Exp./gate light and the GR numbers move.");
         c.head ("Lift"); c.text ("OTT style: turns up whatever is quiet compared with the rest of the sound, in three bands. 20 to 40 % adds detail and tail, more gives the big pumped sound. The Dynamics view shows how much each band goes up.");
-        c.head ("Knobs and window"); c.text ("Drag up or down (Shift is fine), wheel, arrow keys, double-click resets. Drag any edge or corner of the window; double-click a wood side for 100 %.");
+        c.head ("Knobs and window"); c.text ("Drag up or down (Shift is fine), wheel, arrow keys, double-click resets. Drag any edge or corner of the window; double-click a wood side for 100 %. Text too small? Settings has three text sizes.");
         c.button ("Close", {}, true); show();
     }
     void settings()
@@ -866,8 +882,9 @@ struct PurrVoiceEditor::Content : public Component
         c.choice ("Info bubbles after 1 s of hovering", { "Off", "On" }, proc.bubbles ? 1 : 0, [this] (int i) { proc.bubbles = i == 1; proc.saveSettings(); });
         c.choice ("Eco mode (fewer screen updates, less CPU; audio is not affected)", { "Off", "On" }, proc.eco ? 1 : 0, [this] (int i) { proc.eco = i == 1; proc.saveSettings(); owner.startTimerHz (proc.eco ? 12 : 30); });
         c.choice ("Look (colour theme)", { "PurrOne", "Neon Navy", "Purple Soda Pop" }, proc.look, [this] (int i) { proc.look = i; proc.saveSettings(); applyLook(); if (sheet) sheet->refresh(); });
+        c.choice ("Text size (the window gets taller, not wider)", { "Normal", "Large", "Extra large" }, proc.text, [this] (int i) { proc.text = i; proc.saveSettings(); reopen = 2; });   // the editor swaps the layout on its next tick
         const int ps[] = { 70, 85, 100, 115, 130 }; int cur = -1; for (int i = 0; i < 5; ++i) if (std::abs ((float) owner.getWidth() / kDefaultW * 100 - (float) ps[i]) < 1.5f) cur = i;
-        c.choice ("Window size", { "70 %", "85 %", "100 %", "115 %", "130 %" }, cur, [this] (int i) { const int w = kDefaultW * std::array<int, 5> { 70, 85, 100, 115, 130 }[(size_t) i] / 100; owner.setSize (w, (int) std::lround (w * (double) L::H / L::W)); });
+        c.choice ("Window size", { "70 %", "85 %", "100 %", "115 %", "130 %" }, cur, [this] (int i) { const int w = kDefaultW * std::array<int, 5> { 70, 85, 100, 115, 130 }[(size_t) i] / 100; owner.setSize (w, owner.heightFor (w)); });
         c.text ("Drawing stops by itself while the window is hidden. Audio and automation keep running."); c.button ("Close", {}, true); show();
     }
     void about()
@@ -889,6 +906,7 @@ struct PurrVoiceEditor::Content : public Component
         c.button ("Open on GitHub", gh); c.button ("Close", {}, true); show();
     }
 
+    const L::Lay& lay; int reopen = 0;   // reopen: the Settings card comes back after a text size change
     PurrVoiceEditor& owner; PurrVoiceProcessor& proc; LaF laf; Image face, faceFit; int faceWant = 0; Image woodL, woodR; static constexpr int kCheek = 30; Display display;
     OwnedArray<KnobW> knobs; OwnedArray<LedW> leds; OwnedArray<SwitchW> sws; OwnedArray<HitButton> hits; ComboBox tubeBox; std::unique_ptr<ComboBoxParameterAttachment> tubeAttach;
     std::unique_ptr<FileChooser> chooser; int view = 0; String shownName;
@@ -899,27 +917,36 @@ struct PurrVoiceEditor::Content : public Component
 //==============================================================================
 PurrVoiceEditor::PurrVoiceEditor (PurrVoiceProcessor& p) : AudioProcessorEditor (p), proc (p)
 {
-    content = std::make_unique<Content> (*this, p); addAndMakeVisible (*content);
-    tips.setLookAndFeel (&content->laf);
+    makeContent();
     if (const char* v = std::getenv ("PVC_VIEW")) content->setView (jlimit (0, 5, std::atoi (v)));   // test hook for screenshots
     if (const char* v = std::getenv ("PVC_CARD")) { const int k = std::atoi (v); MessageManager::callAsync ([sp = SafePointer<PurrVoiceEditor> (this), k] { if (sp) { auto& c = *sp->content; k == 1 ? c.guide() : k == 2 ? c.settings() : k == 3 ? c.about() : k == 4 ? c.savePreset() : k == 5 ? c.presetMenu() : c.tubeBox.showPopup(); } }); }
-    constrainer.setFixedAspectRatio ((double) L::W / L::H); constrainer.setSizeLimits (900, (int) (900.0 * L::H / L::W), 2800, (int) (2800.0 * L::H / L::W));
     setConstrainer (&constrainer);
     border = std::make_unique<ResizableBorderComponent> (this, &constrainer); border->setBorderThickness (BorderSize<int> (6)); addAndMakeVisible (*border);   // every side and corner
     corner = std::make_unique<ResizableCornerComponent> (this, &constrainer); addAndMakeVisible (*corner);
     setResizable (true, false);
     const int w = jlimit (900, 2800, proc.editorWidth > 0 ? proc.editorWidth : kDefaultW);
-    setSize (w, (int) std::lround (w * (double) L::H / L::W));
+    setSize (w, heightFor (w));
     startTimerHz (proc.eco ? 12 : 30);
 }
 PurrVoiceEditor::~PurrVoiceEditor() { stopTimer(); tips.setLookAndFeel (nullptr); }
-void PurrVoiceEditor::resetZoom() { setSize (kDefaultW, (int) std::lround (kDefaultW * (double) L::H / L::W)); }
+void PurrVoiceEditor::resetZoom() { setSize (kDefaultW, heightFor (kDefaultW)); }
+int PurrVoiceEditor::heightFor (int w) const { return (int) std::lround (w * (double) content->lay.H / L::W); }
+// builds the window for the chosen text size: each size has its own layout and its own height, the width stays
+void PurrVoiceEditor::makeContent()
+{
+    const int view = content ? content->view : 0, card = content ? content->reopen : 0;
+    tips.hideTip(); tips.setLookAndFeel (nullptr); content.reset();
+    content = std::make_unique<Content> (*this, proc, L::lays[jlimit (0, 2, proc.text.load())]); addAndMakeVisible (*content, 0); tips.setLookAndFeel (&content->laf); content->setView (view);
+    const double k = (double) content->lay.H / L::W; constrainer.setFixedAspectRatio (1.0 / k); constrainer.setSizeLimits (900, (int) (900 * k), 2800, (int) (2800 * k));
+    if (getWidth() > 0) { const int h = heightFor (getWidth()); if (h != getHeight()) setSize (getWidth(), h); else resized(); }
+    if (card == 2) content->settings();
+}
 void PurrVoiceEditor::resized()
 {
     const float s = (float) getWidth() / (float) L::W;
-    content->setTransform (AffineTransform::scale (s)); content->setBounds (0, 0, L::W, L::H);
+    content->setTransform (AffineTransform::scale (s)); content->setBounds (0, 0, L::W, content->lay.H);
     if (border) { border->setBounds (getLocalBounds()); border->toFront (false); }
     if (corner) { corner->setBounds (getWidth() - 18, getHeight() - 18, 18, 18); corner->toFront (false); }
     proc.editorWidth = getWidth();
 }
-void PurrVoiceEditor::timerCallback() { content->tick(); }
+void PurrVoiceEditor::timerCallback() { if (content->lay.ts != proc.text) makeContent(); content->tick(); }
