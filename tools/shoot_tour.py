@@ -41,7 +41,7 @@ async () => {
     const text = tipEl.textContent.slice(label.length);
     tipEl.hidden = true;
     const kind = el.classList.contains('kw') ? 'knob' : el.tagName === 'LABEL' ? 'menu' : el.tagName === 'BUTTON' ? 'button' : 'display';
-    const o = { label, tip: text, kind, cls: el.className.toString(), section: secOf(el), id: el.id || '', r: [r.x, r.y, r.width, r.height] };
+    const o = { label: lab ? lab.innerHTML.replace(/<br\s*\/?>/gi, ' ').replace(/&amp;/g, '&') : '', tip: text, kind, cls: el.className.toString(), section: secOf(el), id: el.id || '', r: [r.x, r.y, r.width, r.height] };
     if (kind === 'knob') {
       const k = el.querySelector('.knob'), kv = el.querySelector('.kv');
       const lab2 = el.querySelector('.kl'); if (lab2) o.label = lab2.textContent;

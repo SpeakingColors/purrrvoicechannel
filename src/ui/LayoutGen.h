@@ -51,6 +51,7 @@ inline const Led leds[] = {
     { "pad", { 405, 538, 44, 39 }, false, "Pad -20" },
     { "ph", { 405, 589, 44, 39 }, false, "Invert" },
     { "lc", { 404, 639, 46, 39 }, false, "Low cut" },
+    { "lmt", { 405, 690, 44, 50 }, false, "Levelmatch" },
     { "tnoise", { 316, 806, 31, 38 }, true, "Vintagenoise" },
     { "arel", { 648, 809, 28, 29 }, true, "Auto" },
     { "hwr", { 684, 809, 38, 29 }, true, "HW range" },
@@ -84,8 +85,8 @@ inline const Tab tabs[] = {
     { "flow", { 488, 77, 105, 34 } },
     { "notes", { 599, 77, 105, 34 } },
 };
-constexpr R pPrev = { 400, 17, 29, 32 };
-constexpr R pName = { 435, 16, 1301, 34 };
+constexpr R pPrev = { 398, 17, 29, 32 };
+constexpr R pName = { 433, 16, 1303, 34 };
 constexpr R pNext = { 1742, 17, 29, 32 };
 constexpr R pSave = { 1777, 17, 51, 32 };
 constexpr R pMore = { 1833, 17, 38, 32 };
@@ -105,6 +106,9 @@ constexpr R settleT = { 240, 711, 104, 12 };
 constexpr R hint = { 45, 120, 2110, 364 };
 constexpr R hpsB = { 1718, 823, 78, 22 };
 constexpr R lpsB = { 2015, 823, 78, 22 };
+constexpr R relC0 = { 651, 708, 18, 9 };
+constexpr R relC1 = { 701, 708, 30, 9 };
+constexpr R relC2 = { 636, 758, 30, 9 };
 constexpr R tubeSel = { 220, 551, 144, 21 };
 constexpr R tLine = { 220, 576, 144, 27 };
 }

@@ -55,13 +55,13 @@ inline std::vector<KnobDef> knobDefs()
         { "gpos", "Gain", linR (0, 100, 0.5f), 0, "Mic preamp gain, 0 to +60 dB. It drives the tube: more gain, more tube character, like the hardware." },
         { "imp", "Impedance", logR (150, 3400), 1200, "Input impedance as a tone control (our own modelling): low = darker and fuller, high = brighter and leaner." },
         { "tvoice", "Voicing", linR (0, 300, 1), 100, "How strong each tube's own character is. 100 % = the tube's base voicing, 0 % = neutral. Above 100 % it also adds body, presence, air, sparkle (new high harmonics) and stereo width with a light detune. The width sits in the sides only, so mono stays the same. 300 % = extreme." },
-        { "tcol", "Colour", linR (0, 100, 1), 50, "Tube colour, from angelic to nasty, at any level. Up to about 50 % it adds warm even harmonics; above that more and more grit, and 100 % is heavy, fuzzy and aggressive." },
+        { "tcol", "Colour", linR (0, 100, 1), 0, "Tube colour, from angelic to nasty, at any level. Up to about 50 % it adds warm even harmonics; above that more and more grit, and 100 % is heavy, fuzzy and aggressive." },
         { "tvar", "Variation", linR (0, 100, 1), 30, "How different the tubes sound from each other. 0 % = almost alike, 30 % = a clear difference, 100 % = five times the voicing difference (extreme)." },
         { "thr", "Threshold", linR (-64, -4, 0.5f), -20, "Compressor threshold." },
         { "ratio", "Ratio", logR (1, 20), 1, "Compression ratio. Fully left is off; 20:1 is a limiter." },
         { "ds", "De-ess amt", linR (0, 100, 1), 0, "De-esser amount. It follows the level of the S band automatically; depth stops OFF, -6, -14 and -20 dB as on the unit." },
         { "att", "Attack", logR (0.05f, 100), 10, "Compressor attack. The hardware range starts at 0.25 ms (dot on the scale)." },
-        { "rel", "Release", logR (0.1f, 3000), 400, "Compressor release. HW range limits it to the hardware's 100 ms to 3 s." },
+        { "rel", "Release", logR (0.1f, 3000), 400, "Compressor release. 0.1 ms to 3 s; HW range limits it to the hardware's 100 ms to 3 s." },
         { "dsf", "De-ess Hz", logR (2000, 15000), 6000, "De-esser frequency." },
         { "ethr", "Exp./gate thresh.", linR (-80, 0, 0.5f), -80, "The expander or gate turns the sound down when it is quieter than this level (the level coming into the plugin, so Gain does not move it). Nothing happens while the sound stays louder: raise it until the GR meter moves. Expand is gentle (1:1.5); Gate cuts by the Range. Fully left is OFF, like the unit." },
         { "erange", "Range", linR (0, 80, 1), 60, "How far the expander or gate turns the signal down." },
@@ -94,8 +94,9 @@ inline std::vector<BoolDef> boolDefs()
         { "ph", "Invert", false, "Polarity invert." },
         { "lc", "Low cut", false, "100 Hz low cut, 6 dB per octave." },
         { "tnoise", "Vintage noise", false, "Adds the tube's own noise floor (a rough guide from retailer ratings)." },
+        { "lmt", "Level match", true, "Keeps the loudness steady while you turn Colour or Voicing or change the tube, so you hear the tone and not just more level. The Gain knob stays a real gain. Off = the raw level of the tube stage." },
         { "arel", "Auto release", false, "Program dependent release: fast for short peaks, slow for sustained sound (plugin extra)." },
-        { "hwr", "HW range", false, "Limits the release to the hardware's 100 ms to 3 s." },
+        { "hwr", "HW range", false, "Restores the hardware release range, 100 ms to 3 s. Off = the plugin range 0.1 ms to 3 s." },
         { "amk", "Auto makeup", false, "Adds makeup gain to match the compression (plugin extra)." },
         { "lim", "TP limiter", true, "True-peak safety limiter, ceiling -1.2 dBFS (plugin extra)." },
         { "power", "Power", true, "Off = bypass (the dry signal, latency matched)." },
@@ -127,22 +128,84 @@ inline APVTS::ParameterLayout makeLayout()
 }
 
 // copies the parameter values into the engine (fixed values of the faceplate's trimmed controls included)
-inline void toEngine (const APVTS& s, purrvc::Params& T)
+// Reads the host parameters into the engine once per block. The parameter pointers are looked up once, when the plugin is
+// created, so the audio thread does no text lookups.
+struct EngineMap
 {
-    auto f = [&] (const char* id) { return (double) s.getRawParameterValue (id)->load(); };
-    auto b = [&] (const char* id) { return s.getRawParameterValue (id)->load() > 0.5f; };
-    T.gpos = f ("gpos"); T.pad = b ("pad"); T.imp = f ("imp"); T.ph = b ("ph"); T.lc = b ("lc"); T.tvoltHigh = b ("tvolt");
-    T.tcol = f ("tcol"); T.tvoice = f ("tvoice"); T.tvar = f ("tvar"); T.tnoise = b ("tnoise"); T.tube = (int) f ("tube");
-    T.eqPost = ! b ("eqpre"); T.eqbyp = b ("eqbyp");
-    T.lg = f ("lg"); T.lf = b ("lf") ? 150 : 50; T.lq = f ("lq"); T.m1g = f ("m1g"); T.m1f = f ("m1f"); T.m1q = f ("m1q");
-    T.m2g = f ("m2g"); T.m2f = f ("m2f"); T.m2q = f ("m2q"); T.hg = f ("hg"); T.hf = b ("hf") ? 15000 : 5000; T.hq = f ("hq");
-    T.thr = f ("thr"); T.ratio = f ("ratio"); T.att = f ("att"); T.rel = b ("hwr") ? juce::jlimit (100.0, 3000.0, f ("rel")) : juce::jmin (1000.0, f ("rel"));
-    T.arel = b ("arel"); T.itrim = f ("itrim"); T.makeup = f ("makeup"); T.amk = b ("amk"); T.mix = f ("mix"); T.lim = b ("lim");
-    T.ds = f ("ds"); T.dsf = f ("dsf"); T.ethr = f ("ethr"); T.eon = T.ethr > -79.5; T.gate = b ("emode"); T.erange = f ("erange"); T.erel = f ("erel");
-    T.hpon = b ("hpon"); T.hpf = f ("hpf"); T.hps = (int) f ("hps"); T.lpon = b ("lpon"); T.lpf = f ("lpf"); T.lps = (int) f ("lps");
-    T.out = f ("out"); T.byp = ! b ("power"); T.delta = false; T.match = false;
-    // fixed values (the faceplate trims these controls, same as the mockup's FIXED list)
-    T.erat = 1.5; T.eatt = 1; T.ehold = 0; T.ehys = 4; T.ekhp = 80; T.eklp = 20000; T.elook = false;
-    T.knee = 6; T.schp = 80; T.link = 100; T.dsthr = -32; T.dsw = false; T.dsl = false;
-}
+    using P = std::atomic<float>*;
+    explicit EngineMap (const APVTS& s)
+    {
+        gpos = s.getRawParameterValue ("gpos");
+        pad = s.getRawParameterValue ("pad");
+        imp = s.getRawParameterValue ("imp");
+        ph = s.getRawParameterValue ("ph");
+        lc = s.getRawParameterValue ("lc");
+        tvolt = s.getRawParameterValue ("tvolt");
+        tcol = s.getRawParameterValue ("tcol");
+        tvoice = s.getRawParameterValue ("tvoice");
+        tvar = s.getRawParameterValue ("tvar");
+        tnoise = s.getRawParameterValue ("tnoise");
+        tube = s.getRawParameterValue ("tube");
+        eqpre = s.getRawParameterValue ("eqpre");
+        eqbyp = s.getRawParameterValue ("eqbyp");
+        lg = s.getRawParameterValue ("lg");
+        lf = s.getRawParameterValue ("lf");
+        lq = s.getRawParameterValue ("lq");
+        m1g = s.getRawParameterValue ("m1g");
+        m1f = s.getRawParameterValue ("m1f");
+        m1q = s.getRawParameterValue ("m1q");
+        m2g = s.getRawParameterValue ("m2g");
+        m2f = s.getRawParameterValue ("m2f");
+        m2q = s.getRawParameterValue ("m2q");
+        hg = s.getRawParameterValue ("hg");
+        hf = s.getRawParameterValue ("hf");
+        hq = s.getRawParameterValue ("hq");
+        thr = s.getRawParameterValue ("thr");
+        ratio = s.getRawParameterValue ("ratio");
+        att = s.getRawParameterValue ("att");
+        hwr = s.getRawParameterValue ("hwr");
+        rel = s.getRawParameterValue ("rel");
+        arel = s.getRawParameterValue ("arel");
+        itrim = s.getRawParameterValue ("itrim");
+        makeup = s.getRawParameterValue ("makeup");
+        amk = s.getRawParameterValue ("amk");
+        mix = s.getRawParameterValue ("mix");
+        lim = s.getRawParameterValue ("lim");
+        ds = s.getRawParameterValue ("ds");
+        dsf = s.getRawParameterValue ("dsf");
+        ethr = s.getRawParameterValue ("ethr");
+        emode = s.getRawParameterValue ("emode");
+        erange = s.getRawParameterValue ("erange");
+        erel = s.getRawParameterValue ("erel");
+        hpon = s.getRawParameterValue ("hpon");
+        hpf = s.getRawParameterValue ("hpf");
+        hps = s.getRawParameterValue ("hps");
+        lpon = s.getRawParameterValue ("lpon");
+        lpf = s.getRawParameterValue ("lpf");
+        lps = s.getRawParameterValue ("lps");
+        out = s.getRawParameterValue ("out");
+        power = s.getRawParameterValue ("power");
+        lmt = s.getRawParameterValue ("lmt");
+    }
+    void apply (purrvc::Params& T) const
+    {
+        T.gpos = f (gpos); T.pad = b (pad); T.imp = f (imp); T.ph = b (ph); T.lc = b (lc); T.tvoltHigh = b (tvolt);
+        T.tcol = f (tcol); T.tvoice = f (tvoice); T.tvar = f (tvar); T.tnoise = b (tnoise); T.lmt = b (lmt); T.tube = (int) f (tube);
+        T.eqPost = ! b (eqpre); T.eqbyp = b (eqbyp);
+        T.lg = f (lg); T.lf = b (lf) ? 150 : 50; T.lq = f (lq); T.m1g = f (m1g); T.m1f = f (m1f); T.m1q = f (m1q);
+        T.m2g = f (m2g); T.m2f = f (m2f); T.m2q = f (m2q); T.hg = f (hg); T.hf = b (hf) ? 15000 : 5000; T.hq = f (hq);
+        T.thr = f (thr); T.ratio = f (ratio); T.att = f (att); T.rel = b (hwr) ? juce::jlimit (100.0, 3000.0, f (rel)) : f (rel);
+        T.arel = b (arel); T.itrim = f (itrim); T.makeup = f (makeup); T.amk = b (amk); T.mix = f (mix); T.lim = b (lim);
+        T.ds = f (ds); T.dsf = f (dsf); T.ethr = f (ethr); T.eon = T.ethr > -79.5; T.gate = b (emode); T.erange = f (erange); T.erel = f (erel);
+        T.hpon = b (hpon); T.hpf = f (hpf); T.hps = (int) f (hps); T.lpon = b (lpon); T.lpf = f (lpf); T.lps = (int) f (lps);
+        T.out = f (out); T.byp = ! b (power); T.delta = false; T.match = false;
+        // fixed values (the faceplate trims these controls, same as the mockup's FIXED list)
+        T.erat = 1.5; T.eatt = 1; T.ehold = 0; T.ehys = 4; T.ekhp = 80; T.eklp = 20000; T.elook = false;
+        T.knee = 6; T.schp = 80; T.link = 100; T.dsthr = -32; T.dsw = false; T.dsl = false;
+    }
+private:
+    static double f (P p) { return (double) p->load (std::memory_order_relaxed); }
+    static bool b (P p) { return p->load (std::memory_order_relaxed) > 0.5f; }
+    P gpos = nullptr, pad = nullptr, imp = nullptr, ph = nullptr, lc = nullptr, tvolt = nullptr, tcol = nullptr, tvoice = nullptr, tvar = nullptr, tnoise = nullptr, tube = nullptr, eqpre = nullptr, eqbyp = nullptr, lg = nullptr, lf = nullptr, lq = nullptr, m1g = nullptr, m1f = nullptr, m1q = nullptr, m2g = nullptr, m2f = nullptr, m2q = nullptr, hg = nullptr, hf = nullptr, hq = nullptr, thr = nullptr, ratio = nullptr, att = nullptr, hwr = nullptr, rel = nullptr, arel = nullptr, itrim = nullptr, makeup = nullptr, amk = nullptr, mix = nullptr, lim = nullptr, ds = nullptr, dsf = nullptr, ethr = nullptr, emode = nullptr, erange = nullptr, erel = nullptr, hpon = nullptr, hpf = nullptr, hps = nullptr, lpon = nullptr, lpf = nullptr, lps = nullptr, out = nullptr, power = nullptr, lmt = nullptr;
+};
 } // namespace pvc

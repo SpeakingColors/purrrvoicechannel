@@ -1,13 +1,17 @@
-**Test build.** Not yet checked in a real DAW and not judged by ear. Please report anything odd.
+**Test build.** Checked in a small VST3 host and with pluginval; not yet checked in a real DAW and not judged by ear. Please report anything odd.
 
 One zip: Windows installer (.exe), macOS installer (.pkg, not notarized), Linux Flatpak extension and plain .vst3, the PDF manual, INSTALL.txt and SHA-256 sums. Everything works offline; the plugin collects nothing and makes no network calls.
 
-**New in v0.1.3:** the walnut wood cheeks and the hand drawn Studio 87 cat head of the suite; no footer strip (the version is in About & Support), the window is a little less tall.
+**New in v0.1.4**
+- **Level match** (new light in the Preamp, on by default): Colour, Voicing and tube changes no longer just get louder, so you hear the tone. The Gain knob is still a real gain.
+- **Everything opens inside the plugin window:** Guide, Settings, About, preset names, menus and info bubbles are drawn in the plugin itself, so a DAW cannot hide them behind its own windows.
+- **Three colour looks** in Settings: PurrOne (default), Neon Navy, Purple Soda Pop. Plus eco mode and window size. These settings are shared by every instance.
+- **15 factory presets**, set again for the new Colour, Voicing and filters, with levels evened out. New: Airy Vocal, Phone Call, Acid 303, Supersaw Lead, Drum Bus.
+- **Cleaner highs:** the weak low tone on very high notes is gone at normal settings (from -54 dB to -99 dB on a 12 kHz tone).
+- **Faster knobs:** a move is 90 % done in about 6 to 22 ms (it was 9 to 54 ms).
+- **Fixed:** Release really reaches 3 s (it stopped at 1 s unless HW range was on); the HW range switch changes the Release scale; the gate dot in the Dynamics view sits where the gate really works; a new instance starts with Colour at 0 like the Init preset; small minus signs on the panel are visible.
+- The cat head sits in a studio microphone, in the window and in the icon.
 
-**From v0.1.2**
-- **Voicing does more above 100 %:** besides body and presence it now adds air (9 kHz shelf), sparkle (new high harmonics, made oversampled) and stereo width with a light detune (about 5 cents). The width lives in the sides only, so the mono sum is unchanged, and it is off on mono tracks.
-- **High-pass and low-pass filters** in the Output panel: on/off, frequency knob, and a slope button that steps 6, 12, 24, 48, 96 dB per octave. They sit right after the preamp and show in the EQ display.
-- **Expander / gate you can reach:** the threshold now compares with the level coming into the plugin (the Gain knob no longer pushes the signal out of its range) and goes up to 0 dB. It only acts on parts quieter than the threshold: raise it until the GR meter moves.
-- From v0.1.1: the Colour stage is oversampled (far less harshness at high settings).
+Projects saved with v0.1.3 or older open with Level match on, so a heavy Colour or Voicing setting can come out quieter than before. Turn the light off to get the old level.
 
-Known: a pure 12 kHz tone at extreme settings still makes a weak low tone; Voicing and Colour raise the level (no loudness matching yet); only the default colour look.
+Known: on pure tones of 12 kHz and up, extreme settings (Colour 100 with Gain above 40 dB) still add weak extra tones.

@@ -6,7 +6,7 @@ PurrVoiceProcessor::PurrVoiceProcessor()
       apvts (*this, nullptr, "PurrrVoiceChannel", pvc::makeLayout())
 {
     dsp = std::make_unique<purrvc::VoiceDsp> (48000.0);   // builds the tube tables once, off the audio thread
-    setLatencySamples (dsp->latency());
+    setLatencySamples (dsp->latency()); loadSettings();
 }
 
 bool PurrVoiceProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -20,7 +20,7 @@ void PurrVoiceProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     sr = sampleRate;
     dsp = std::make_unique<purrvc::VoiceDsp> (sampleRate);
-    pvc::toEngine (apvts, dsp->T);
+    engineMap.apply (dsp->T);
     dsp->setTubeK (dsp->T.tvoltHigh ? 1.0 : 0.0); jumpVoltage = false;
     setLatencySamples (dsp->latency());
     dryDelay.setSize (2, 4096); dryDelay.clear(); dryPos = 0;
@@ -32,7 +32,7 @@ void PurrVoiceProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples(), nin = getTotalNumInputChannels(), nout = getTotalNumOutputChannels();
     if (n <= 0) return;
-    pvc::toEngine (apvts, dsp->T); dsp->T.mono = nout < 2;   // no width on a mono output
+    engineMap.apply (dsp->T); dsp->T.mono = nout < 2;   // no width on a mono output
     if (jumpVoltage) { dsp->setTubeK (dsp->T.tvoltHigh ? 1.0 : 0.0); jumpVoltage = false; }
     float* L = buffer.getWritePointer (0);
     float* R = nout > 1 ? buffer.getWritePointer (1) : L;
@@ -64,7 +64,7 @@ juce::ValueTree PurrVoiceProcessor::stateTree() const
 {
     auto t = const_cast<juce::AudioProcessorValueTreeState&> (apvts).copyState();
     t.setProperty ("preset", presetName, nullptr); t.setProperty ("notes", notes, nullptr); t.setProperty ("editorWidth", editorWidth, nullptr);
-    t.setProperty ("bubbles", bubbles, nullptr); t.setProperty ("version", JucePlugin_VersionString, nullptr);
+    t.setProperty ("version", JucePlugin_VersionString, nullptr);
     return t;
 }
 void PurrVoiceProcessor::getStateInformation (juce::MemoryBlock& dest)
@@ -78,7 +78,7 @@ void PurrVoiceProcessor::setStateInformation (const void* data, int size)
         {
             auto t = juce::ValueTree::fromXml (*xml);
             presetName = t.getProperty ("preset", presetName).toString(); notes = t.getProperty ("notes", "").toString();
-            editorWidth = (int) t.getProperty ("editorWidth", 0); bubbles = (bool) t.getProperty ("bubbles", true);
+            editorWidth = (int) t.getProperty ("editorWidth", 0);
             apvts.replaceState (t); jumpVoltage = true;
             // set every parameter explicitly: replaceState skips values it thinks are unchanged, which can leave a switch at a raw half value
             for (int i = 0; i < t.getNumChildren(); ++i)
@@ -88,6 +88,18 @@ void PurrVoiceProcessor::setStateInformation (const void* data, int size)
                     if (c.hasProperty ("value")) p->setValueNotifyingHost (p->convertTo0to1 ((float) (double) c.getProperty ("value")));
             }
         }
+}
+
+juce::File PurrVoiceProcessor::settingsFile() { return presetDir().getSiblingFile ("settings.xml"); }
+void PurrVoiceProcessor::loadSettings()
+{
+    if (auto x = juce::XmlDocument::parse (settingsFile())) if (x->hasTagName ("PurrrVoiceSettings"))
+    { bubbles = x->getBoolAttribute ("bubbles", true); eco = x->getBoolAttribute ("eco", false); look = juce::jlimit (0, 2, x->getIntAttribute ("look", 0)); }
+}
+void PurrVoiceProcessor::saveSettings() const
+{
+    juce::XmlElement x ("PurrrVoiceSettings"); x.setAttribute ("bubbles", bubbles); x.setAttribute ("eco", eco); x.setAttribute ("look", look);
+    settingsFile().getParentDirectory().createDirectory(); x.writeTo (settingsFile());
 }
 
 juce::File PurrVoiceProcessor::presetDir()

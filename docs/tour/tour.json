@@ -119,6 +119,22 @@
    "n": 7
   },
   {
+   "label": "Level match",
+   "tip": "Keeps the loudness steady while you turn Colour or Voicing or change the tube, so you hear the tone and not just more level. The Gain knob stays a real gain. Off = the raw level of the tube stage.",
+   "kind": "button",
+   "cls": "ledb",
+   "section": "sPre",
+   "id": "",
+   "r": [
+    420.16363525390625,
+    690.5939331054688,
+    43.040008544921875,
+    49.00079345703125
+   ],
+   "panel": "sPre",
+   "n": 8
+  },
+  {
    "label": "Voicing",
    "tip": "Plugin extra, not on the hardware. Strength of the selected tube's own voicing: tone, bandwidth, supply sag and gain trim. 100 % = the tube's base voicing, 0 % = neutral. Above 100 % it also adds body, presence, air, sparkle (new high harmonics) and stereo width with a light detune. The width sits in the sides only, so mono stays the same. 300 % = extreme. Double-click resets.",
    "kind": "knob",
@@ -135,7 +151,7 @@
    "min": "0 %",
    "max": "300 %",
    "panel": "sPre",
-   "n": 8
+   "n": 9
   },
   {
    "label": "Colour",
@@ -154,7 +170,7 @@
    "min": "0 %",
    "max": "100 %",
    "panel": "sPre",
-   "n": 9
+   "n": 10
   },
   {
    "label": "Variation",
@@ -173,10 +189,10 @@
    "min": "0 %",
    "max": "100 %",
    "panel": "sPre",
-   "n": 10
+   "n": 11
   },
   {
-   "label": "Vintagenoise",
+   "label": "Vintage noise",
    "tip": "Adds the tube's own noise floor, quiet or noisy depending on the tube (from retailer noise ratings, mapped by us to a level, so a rough guide only). Off by default.",
    "kind": "button",
    "cls": "ledb mini",
@@ -189,7 +205,7 @@
     36.71240234375
    ],
    "panel": "sPre",
-   "n": 11
+   "n": 12
   },
   {
    "label": "Threshold",
@@ -208,7 +224,7 @@
    "min": "-64.0 dB",
    "max": "-4.0 dB",
    "panel": "sDyn",
-   "n": 12
+   "n": 13
   },
   {
    "label": "Ratio",
@@ -227,7 +243,7 @@
    "min": "OFF",
    "max": "20:1 limit",
    "panel": "sDyn",
-   "n": 13
+   "n": 14
   },
   {
    "label": "De-ess amt",
@@ -246,7 +262,7 @@
    "min": "OFF",
    "max": "-20.0 dB",
    "panel": "sDyn",
-   "n": 14
+   "n": 15
   },
   {
    "label": "Expander /gate.",
@@ -262,7 +278,7 @@
     36.7276611328125
    ],
    "panel": "sDyn",
-   "n": 15
+   "n": 16
   },
   {
    "label": "Attack",
@@ -281,7 +297,7 @@
    "min": "0.05 ms",
    "max": "100 ms",
    "panel": "sDyn",
-   "n": 16
+   "n": 17
   },
   {
    "label": "Release",
@@ -298,9 +314,9 @@
    ],
    "def": "400 ms",
    "min": "0.1 ms",
-   "max": "1.00 s",
+   "max": "3.00 s",
    "panel": "sDyn",
-   "n": 17
+   "n": 18
   },
   {
    "label": "De-ess Hz",
@@ -319,7 +335,7 @@
    "min": "2.00 kHz",
    "max": "15.0 kHz",
    "panel": "sDyn",
-   "n": 18
+   "n": 19
   },
   {
    "label": "Exp./gate thresh.",
@@ -338,7 +354,7 @@
    "min": "OFF",
    "max": "0.0 dB",
    "panel": "sDyn",
-   "n": 19
+   "n": 20
   },
   {
    "label": "Auto",
@@ -354,11 +370,11 @@
     27.95458984375
    ],
    "panel": "sDyn",
-   "n": 20
+   "n": 21
   },
   {
    "label": "HW range",
-   "tip": "Plugin extra. Restores the hardware release range, 100 ms to 3 s. Off = the plugin range 0.1 ms to 1 s.",
+   "tip": "Plugin extra. Restores the hardware release range, 100 ms to 3 s. Off = the plugin range 0.1 ms to 3 s.",
    "kind": "button",
    "cls": "ledb mini",
    "section": "sDyn",
@@ -370,7 +386,7 @@
     27.95458984375
    ],
    "panel": "sDyn",
-   "n": 21
+   "n": 22
   },
   {
    "label": "Input trim",
@@ -389,7 +405,7 @@
    "min": "-18.0 dB",
    "max": "+18.0 dB",
    "panel": "sDyn",
-   "n": 22
+   "n": 23
   },
   {
    "label": "Makeup",
@@ -408,10 +424,10 @@
    "min": "+0.0 dB",
    "max": "+24.0 dB",
    "panel": "sDyn",
-   "n": 23
+   "n": 24
   },
   {
-   "label": "Automakeup",
+   "label": "Auto makeup",
    "tip": "Adds makeup gain automatically from the threshold and ratio (plugin extra).",
    "kind": "button",
    "cls": "ledb mini",
@@ -424,7 +440,7 @@
     36.71240234375
    ],
    "panel": "sDyn",
-   "n": 24
+   "n": 25
   },
   {
    "label": "Mix",
@@ -443,10 +459,10 @@
    "min": "0 %",
    "max": "100 %",
    "panel": "sDyn",
-   "n": 25
+   "n": 26
   },
   {
-   "label": "TPlimiter",
+   "label": "TP limiter",
    "tip": "A lookahead true-peak safety limiter at the very end, ceiling -1 dBFS, 1.5 ms lookahead. On by default. Adds about 1.5 ms latency, which the plugin reports to the DAW.",
    "kind": "button",
    "cls": "ledb mini",
@@ -459,7 +475,7 @@
     36.71240234375
    ],
    "panel": "sDyn",
-   "n": 26
+   "n": 27
   },
   {
    "label": "Range",
@@ -478,7 +494,7 @@
    "min": "-0 dB",
    "max": "-80 dB",
    "panel": "sDyn",
-   "n": 27
+   "n": 28
   },
   {
    "label": "Release",
@@ -497,7 +513,7 @@
    "min": "0.1 ms",
    "max": "2.00 s",
    "panel": "sDyn",
-   "n": 28
+   "n": 29
   },
   {
    "label": "EQ position",
@@ -513,7 +529,7 @@
     36.7276611328125
    ],
    "panel": "sEq",
-   "n": 29
+   "n": 30
   },
   {
    "label": "EQ bypass",
@@ -529,7 +545,7 @@
     36.7276611328125
    ],
    "panel": "sEq",
-   "n": 30
+   "n": 31
   },
   {
    "label": "Mid-1 Hz",
@@ -548,7 +564,7 @@
    "min": "100 Hz",
    "max": "3.00 kHz",
    "panel": "sEq",
-   "n": 31
+   "n": 32
   },
   {
    "label": "Mid-2 Hz",
@@ -567,7 +583,7 @@
    "min": "500 Hz",
    "max": "15.0 kHz",
    "panel": "sEq",
-   "n": 32
+   "n": 33
   },
   {
    "label": "Low frequency",
@@ -583,7 +599,7 @@
     36.7276611328125
    ],
    "panel": "sEq",
-   "n": 33
+   "n": 34
   },
   {
    "label": "High frequency",
@@ -599,7 +615,7 @@
     36.7276611328125
    ],
    "panel": "sEq",
-   "n": 34
+   "n": 35
   },
   {
    "label": "Low",
@@ -618,7 +634,7 @@
    "min": "-15.0 dB",
    "max": "+15.0 dB",
    "panel": "sEq",
-   "n": 35
+   "n": 36
   },
   {
    "label": "Mid-1",
@@ -637,7 +653,7 @@
    "min": "-15.0 dB",
    "max": "+15.0 dB",
    "panel": "sEq",
-   "n": 36
+   "n": 37
   },
   {
    "label": "Mid-2",
@@ -656,7 +672,7 @@
    "min": "-15.0 dB",
    "max": "+15.0 dB",
    "panel": "sEq",
-   "n": 37
+   "n": 38
   },
   {
    "label": "High",
@@ -675,7 +691,7 @@
    "min": "-15.0 dB",
    "max": "+15.0 dB",
    "panel": "sEq",
-   "n": 38
+   "n": 39
   },
   {
    "label": "Low slope",
@@ -694,7 +710,7 @@
    "min": "Q 0.30",
    "max": "Q 2.00",
    "panel": "sEq",
-   "n": 39
+   "n": 40
   },
   {
    "label": "Mid-1 Q",
@@ -713,7 +729,7 @@
    "min": "Q 0.30",
    "max": "Q 5.00",
    "panel": "sEq",
-   "n": 40
+   "n": 41
   },
   {
    "label": "Mid-2 Q",
@@ -732,7 +748,7 @@
    "min": "Q 0.30",
    "max": "Q 5.00",
    "panel": "sEq",
-   "n": 41
+   "n": 42
   },
   {
    "label": "High slope",
@@ -751,7 +767,7 @@
    "min": "Q 0.30",
    "max": "Q 2.00",
    "panel": "sEq",
-   "n": 42
+   "n": 43
   },
   {
    "label": "Output level",
@@ -770,7 +786,7 @@
    "min": "-inf",
    "max": "+20.0 dB",
    "panel": "sOut",
-   "n": 43
+   "n": 44
   },
   {
    "label": "Power",
@@ -786,7 +802,7 @@
     23.476318359375
    ],
    "panel": "sOut",
-   "n": 44
+   "n": 45
   },
   {
    "label": "High pass",
@@ -802,7 +818,7 @@
     27.1597900390625
    ],
    "panel": "sOut",
-   "n": 45
+   "n": 46
   },
   {
    "label": "Freq",
@@ -821,7 +837,7 @@
    "min": "20 Hz",
    "max": "1.00 kHz",
    "panel": "sOut",
-   "n": 46
+   "n": 47
   },
   {
    "label": "High pass slope",
@@ -837,7 +853,7 @@
     21.52001953125
    ],
    "panel": "sOut",
-   "n": 47
+   "n": 48
   },
   {
    "label": "Low pass",
@@ -853,7 +869,7 @@
     27.1597900390625
    ],
    "panel": "sOut",
-   "n": 48
+   "n": 49
   },
   {
    "label": "Freq",
@@ -872,7 +888,7 @@
    "min": "1.00 kHz",
    "max": "20.0 kHz",
    "panel": "sOut",
-   "n": 49
+   "n": 50
   },
   {
    "label": "Low pass slope",
@@ -888,7 +904,7 @@
     21.52001953125
    ],
    "panel": "sOut",
-   "n": 50
+   "n": 51
   },
   {
    "label": "",
@@ -898,13 +914,13 @@
    "section": "",
    "id": "pPrev",
    "r": [
-    415.3491516113281,
+    413.3927917480469,
     32.62908935546875,
     28.290863037109375,
     31.30181884765625
    ],
    "panel": "header",
-   "n": 51
+   "n": 52
   },
   {
    "label": "Init",
@@ -914,13 +930,13 @@
    "section": "",
    "id": "pName",
    "r": [
-    449.50909423828125,
+    447.552734375,
     31.650909423828125,
-    1272.293701171875,
+    1274.25,
     33.2581787109375
    ],
    "panel": "header",
-   "n": 52
+   "n": 53
   },
   {
    "label": "",
@@ -936,7 +952,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 53
+   "n": 54
   },
   {
    "label": "Save",
@@ -952,7 +968,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 54
+   "n": 55
   },
   {
    "label": "",
@@ -968,7 +984,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 55
+   "n": 56
   },
   {
    "label": "Guide",
@@ -984,7 +1000,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 56
+   "n": 57
   },
   {
    "label": "Settings",
@@ -1000,7 +1016,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 57
+   "n": 58
   },
   {
    "label": "About & Support",
@@ -1016,7 +1032,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 58
+   "n": 59
   },
   {
    "label": "EQ",
@@ -1032,7 +1048,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 59
+   "n": 60
   },
   {
    "label": "Dynamics",
@@ -1048,7 +1064,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 60
+   "n": 61
   },
   {
    "label": "Tube",
@@ -1064,7 +1080,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 61
+   "n": 62
   },
   {
    "label": "GR history",
@@ -1080,7 +1096,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 62
+   "n": 63
   },
   {
    "label": "Signal flow",
@@ -1096,7 +1112,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 63
+   "n": 64
   },
   {
    "label": "Recall notes",
@@ -1112,7 +1128,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 64
+   "n": 65
   },
   {
    "label": "Test signal",
@@ -1138,7 +1154,7 @@
     "Your file"
    ],
    "panel": "rig",
-   "n": 65
+   "n": 66
   },
   {
    "label": "Play",
@@ -1154,7 +1170,7 @@
     29
    ],
    "panel": "rig",
-   "n": 66
+   "n": 67
   },
   {
    "label": "Load file",
@@ -1170,7 +1186,7 @@
     28
    ],
    "panel": "rig",
-   "n": 67
+   "n": 68
   },
   {
    "label": "Input trim",
@@ -1189,7 +1205,7 @@
    "min": "-24.0 dB",
    "max": "+12.0 dB",
    "panel": "rig",
-   "n": 68
+   "n": 69
   },
   {
    "label": "Before / After",
@@ -1205,7 +1221,7 @@
     26
    ],
    "panel": "rig",
-   "n": 69
+   "n": 70
   },
   {
    "label": "Match level",
@@ -1221,7 +1237,7 @@
     28
    ],
    "panel": "rig",
-   "n": 70
+   "n": 71
   },
   {
    "label": "Hear the difference",
@@ -1237,7 +1253,7 @@
     28
    ],
    "panel": "rig",
-   "n": 71
+   "n": 72
   },
   {
    "label": "VU meter",
@@ -1394,8 +1410,8 @@
  "W": 2200,
  "H": 1100,
  "dialogs": {
-  "Guide": "QUICK GUIDE\nSIGNAL PATH\n\nInput, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor with de-esser, the EQ (if set to post) and the output level.\n\nVIEWS\nEQ: drag the four dots. Double-click a dot to flatten it.\nDynamics: drag the threshold, the ratio end and the expander or gate dot.\nTube: see what the tube does at your level: curve, harmonics, bandwidth.\nGR history, Signal flow, Recall notes.\nTUBES\nTen cat tubes on three tube types, from Clean to Heavy; Variation sets how different they are. The Colour knob scales the effect from almost clean to the full voicing.\nTube voltage Normal adds warmth; High gives more gain and headroom. The change settles over 10 to 20 seconds.\nSTART HERE\nPress Play, pick a preset, raise Gain to push the tube, and judge by ear.\nUse Compare: bypass to hear what changed.\nCLOSE",
-  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel v0.9.6 by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
+  "Guide": "QUICK GUIDE\nSIGNAL PATH\n\nInput, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor with de-esser, the EQ (if set to post) and the output level.\n\nVIEWS\nEQ: drag the four dots. Double-click a dot to flatten it.\nDynamics: drag the threshold, the ratio end and the expander or gate dot.\nTube: see what the tube does at your level: curve, harmonics, bandwidth.\nGR history, Signal flow, Recall notes.\nTUBES\nTen cat tubes on three tube types, from Clean to Heavy; Variation sets how different they are. The Colour knob scales the effect from almost clean to the full voicing.\nTube voltage Normal adds warmth; High gives more gain and headroom. The change settles over 10 to 20 seconds.\nSTART HERE\nPress Play, pick a preset, raise Gain to push the tube, and judge by ear.\nClick Power to hear the sound without the channel. Level match keeps the loudness steady, so you compare tone and not volume.\nCLOSE",
+  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel v0.9.7 by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
   "Settings": "SETTINGS\nInfo bubbles after 1 s of hovering\nON\nEco mode (fewer screen updates, less CPU; audio is not affected)\nOFF\nLook (colour theme)\nPurrOne (dark, default)\nNeon Navy\nPurple Soda Pop\n\nDrawing stops by itself when this tab is not in front. Audio, automation and MIDI keep running in the real plugin.\n\nCLOSE"
  },
  "views": [

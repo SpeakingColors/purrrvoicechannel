@@ -41,7 +41,12 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     std::vector<pvc::Preset> factory = pvc::factoryPresets();
     juce::String presetName { "Init (clean start)" }; int currentFactory = 0;
-    juce::String notes; int editorWidth = 0; bool bubbles = true;
+    juce::String notes; int editorWidth = 0;
+
+    // settings of the plugin itself, the same for every instance (not part of a preset or a project): info bubbles, eco mode, colour look
+    bool bubbles = true, eco = false; int look = 0;   // look: 0 PurrOne, 1 Neon Navy, 2 Purple Soda Pop
+    static juce::File settingsFile();
+    void loadSettings(); void saveSettings() const;
 
     // live values for the editor (written on the audio thread, read on the message thread)
     struct Live { std::atomic<float> inL { 0 }, inR { 0 }, outL { 0 }, outR { 0 }, rms { 0 }, gr { 0 }, eg { 0 }, dgr { 0 }, tubeK { 0 }, lvIn { -120 }, mk { 0 }; std::atomic<int> gopen { 1 }; } live;
@@ -53,6 +58,7 @@ public:
 private:
     void applyValues (const std::vector<std::pair<juce::String, float>>& v);
     juce::ValueTree stateTree() const;
+    pvc::EngineMap engineMap { apvts };
     std::unique_ptr<purrvc::VoiceDsp> dsp; double sr = 48000;
     juce::AudioBuffer<float> dryDelay; int dryPos = 0;
     bool jumpVoltage = true;

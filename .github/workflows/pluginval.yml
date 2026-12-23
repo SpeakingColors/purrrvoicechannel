@@ -19,12 +19,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libasound2-dev libx11-dev libxinerama-dev libxext-dev libxrandr-dev libxcursor-dev libxcomposite-dev libfreetype-dev libfontconfig1-dev libgl1-mesa-dev xvfb unzip
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPVC_HOST_TEST=ON
           cmake --build build --parallel 4
       - name: Engine parity with the mockup (node) and render tool
         run: node tests/parity.mjs build/pvc_render
       - name: Alias audit of the compiled engine
         run: pip install numpy && python3 tests/alias.py build/pvc_render
+      - name: Latency and knob-to-sound timing
+        run: g++ -O3 -std=c++17 -Iinclude tests/timing.cpp -o timing && ./timing
+      - name: Load it like a DAW and open its window
+        run: |
+          v=$(find build -type d -name "*.vst3" | head -1)
+          xvfb-run -a -s "-screen 0 1700x900x24" "$(find build -type f -name pvc_host_test | head -1)" "$v" 3
       - name: Run pluginval
         timeout-minutes: 20
         shell: bash

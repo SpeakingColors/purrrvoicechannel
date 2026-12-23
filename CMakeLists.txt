@@ -32,11 +32,20 @@ if(PVC_BUILD_PLUGIN)
     ICON_BIG assets/icon.png
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
-  juce_add_binary_data(PvcAssets SOURCES assets/ui/faceplate.png assets/wood/wood-left.jpg assets/wood/wood-right.jpg assets/fonts/BarlowCondensed-SemiBold.ttf assets/fonts/BarlowCondensed-Bold.ttf assets/fonts/JetBrainsMono-Regular.ttf)
+  juce_add_binary_data(PvcAssets SOURCES assets/ui/faceplate.png assets/ui/faceplate-navy.png assets/ui/faceplate-soda.png assets/wood/wood-left.jpg assets/wood/wood-right.jpg assets/fonts/BarlowCondensed-SemiBold.ttf assets/fonts/BarlowCondensed-Bold.ttf assets/fonts/JetBrainsMono-Regular.ttf)
   target_sources(PurrrVoiceChannel PRIVATE src/PluginProcessor.cpp src/PluginEditor.cpp)
   target_include_directories(PurrrVoiceChannel PRIVATE include src)
   target_compile_definitions(PurrrVoiceChannel PUBLIC
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
   target_link_libraries(PurrrVoiceChannel PRIVATE PvcAssets juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+endif()
+
+# Loads the built VST3 the way a DAW does (JUCE's VST3 host code), opens its window and checks it. Off by default: -DPVC_HOST_TEST=ON
+option(PVC_HOST_TEST "Build the VST3 host window test" OFF)
+if(PVC_HOST_TEST)
+  juce_add_gui_app(pvc_host_test PRODUCT_NAME "pvc_host_test")
+  target_sources(pvc_host_test PRIVATE tests/host_window.cpp)
+  target_compile_definitions(pvc_host_test PRIVATE JUCE_PLUGINHOST_VST3=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+  target_link_libraries(pvc_host_test PRIVATE juce::juce_audio_processors juce::juce_gui_basics juce::juce_recommended_config_flags)
 endif()

@@ -21,6 +21,6 @@ private:
     juce::ComponentBoundsConstrainer constrainer;
     std::unique_ptr<juce::ResizableBorderComponent> border;
     std::unique_ptr<juce::ResizableCornerComponent> corner;
-    juce::TooltipWindow tips { nullptr, 1000 };
+    juce::TooltipWindow tips { this, 1000 };   // child of the editor: the info bubbles are drawn inside the plugin window
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PurrVoiceEditor)
 };

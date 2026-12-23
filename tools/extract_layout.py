@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reads the faceplate layout of the mockup (docs/mockup/index.html) and writes what the JUCE editor needs:
-  assets/ui/faceplate.png   the static faceplate at 2x (labels, scales, panels, wood), with every live part hidden
+  assets/ui/faceplate*.png  the static faceplate at 2x (labels, scales, panels), one per colour look, with every live part hidden
   src/ui/LayoutGen.h        the position of every control, display and readout, in mockup pixels (2200 x 960)
 The editor draws the live parts (knobs, LEDs, switches, displays, meters, values) natively on top, so the plugin
 window is the mockup. Run after every mockup change:  python3 tools/extract_layout.py   (needs playwright + chromium)"""
@@ -26,12 +26,13 @@ JS_IDS = r"""() => {
   window.setParam = orig;
   const ids = ['pPrev', 'pName', 'pNext', 'pSave', 'pMore', 'bHelp', 'bSet', 'bAbout', 'disp', 'cvGR', 'cvVU', 'cvM', 'ro', 'gTot', 'tRate', 'tDots', 'settleB', 'settleT', 'cvGT', 'hint', 'hpsB', 'lpsB'];
   ids.forEach((i) => { const e = document.getElementById(i); if (e && vis(e)) out.el[i] = R(e); });
+  [...document.querySelectorAll('.kw')].forEach((w) => { const l = w.querySelector('.kl'); if (l && l.textContent === 'Release' && w.querySelector('.mled')) { const s = w.querySelectorAll('.cn > span'); [0, 1, 2].forEach((i) => { out.el['relC' + i] = R(s[i]); s[i].classList.add('relc'); }); } });
   const sel = document.getElementById('tubeSel'); if (sel) out.el.tubeSel = R(sel);
 
   const tl = document.getElementById('tLine'); if (tl) out.el.tLine = R(tl);
   out.tabs = [...document.querySelectorAll('[data-view]')].filter(vis).map((t) => ({ v: t.dataset.view, r: R(t) }));
   return out; }"""
-HIDE = """.knob,.kv,.ledb,button.pb,.sw u,canvas,#ro,#gTot,#tRate,#tDots,#settleB,#settleT,#sizeT,#tubeSel,#tLine,#hpsB,#lpsB,#pNameT,#hint,.tick{visibility:hidden!important}
+HIDE = """.knob,.kv,.ledb,button.pb,.sw u,canvas,#ro,#gTot,#tRate,#tDots,#settleB,#settleT,#sizeT,#tubeSel,#tLine,#hpsB,#lpsB,#pNameT,#hint,.relc,.tick{visibility:hidden!important}
 .sw .l em,.sw .r em{visibility:hidden!important}.foot>span:first-child{visibility:hidden!important}"""
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
@@ -42,7 +43,9 @@ with sync_playwright() as p:
     pg.add_style_tag(content=HIDE)
     pg.evaluate("() => document.querySelectorAll('[data-view]').forEach(t => t.setAttribute('aria-pressed', 'false'))")
     pg.wait_for_timeout(300)
-    pg.locator("#win").screenshot(path=os.path.join(root, "assets/ui/faceplate.png"))
+    for look, name in (("purr", "faceplate"), ("navy", "faceplate-navy"), ("soda", "faceplate-soda")):   # one faceplate per colour look
+        pg.evaluate("(l) => setLook(l)", look); pg.wait_for_timeout(200)
+        pg.locator("#win").screenshot(path=os.path.join(root, "assets/ui/%s.png" % name))
     b.close()
 json.dump(L, open("/tmp/pvc_layout.json", "w"), indent=1)
 def r4(r): return "{ %d, %d, %d, %d }" % tuple(r) if r else "{ 0, 0, 0, 0 }"

@@ -11,12 +11,11 @@
 - [x] v0.1.1: Colour stage oversampled (alias audit in docs/alias-audit.md, test in CI)
 - [x] v0.1.2: Voicing adds air, sparkle and mono-safe width; high-pass and low-pass filters (6 to 96 dB/oct); gate threshold follows the incoming level, range to 0 dB
 - [x] v0.1.3: walnut wood cheeks, new cat head, no footer strip
-- [ ] Guide, Settings and About drawn inside the plugin window (they are pop-up dialogs now)
-- [ ] Alias at 12 kHz with extreme settings (weak low tone, cause not found)
-- [ ] Level-matched Colour and Gain (closed-loop RMS makeup), knob-to-sound and latency tests
-- [ ] Retune factory presets by ear for the new Colour
+- [x] v0.1.4: Level match, cards and menus inside the plugin window, three colour looks, presets set again, faster knobs, timing test, VST3 host window test
+- [x] The low tone at 12 kHz: the tube sag detector rectified at the base rate; it uses the mean square now
+- [ ] Extra tones on 12 kHz and up at extreme settings (Colour 100, Gain above 40 dB): needs 8x oversampling or ADAA in the Colour stage
+- [ ] Judge the factory presets by ear
 - [ ] First release checked in a real DAW (Bitwig, Studio One on Bazzite)
 - [ ] Measure and tune each tube (harmonics, level, tone) and confirm by ear
-- [ ] Switch on GitHub Pages for /docs (owner: Settings, Pages)
-- [ ] The other two colour looks in Settings (the plugin has the default look only)
+- [x] GitHub Pages is on
 - [ ] Before / After with level match and LUFS inside the plugin (now only in the mockup's preview rig)

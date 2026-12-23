@@ -7,8 +7,21 @@ namespace L = pvc::layout;
 
 namespace {
 namespace col {
-    const Colour disp { 0xff06080a }, grid { 0xff1b2523 }, ink { 0xfff4f5f7 }, inkDim { 0xffa9adb8 }, cL { 0xff02EBBA }, cAcc { 0xffFFD100 },
-                 cR { 0xffFF1383 }, cM { 0xffA43DFF }, panel { 0xff15161a }, line { 0xff2b2d34 }, track { 0xff33353d };
+    // the three colour looks of the suite, the same values as the mockup's CSS (:root, data-look navy, data-look soda)
+    struct Look { uint32 disp, grid, inkDim, cL, cAcc, cR, cM, panel, panel2, line; };
+    const Look looks[3] = { { 0xff06080a, 0xff1b2523, 0xffa9adb8, 0xff02EBBA, 0xffFFD100, 0xffFF1383, 0xffA43DFF, 0xff15161a, 0xff1c1d22, 0xff2b2d34 },
+                            { 0xff05060d, 0xff1b1f3c, 0xffb4b8e6, 0xff02EBBA, 0xffFFA600, 0xffFF1383, 0xff6CC9F5, 0xff1c1c4a, 0xff2C2C62, 0xff42428a },
+                            { 0xff07031a, 0xff241356, 0xffcdbcf7, 0xff01FCDC, 0xffFEE400, 0xffFF7BB1, 0xffC0A9FE, 0xff1b0a52, 0xff2b1478, 0xff4f2fb0 } };
+    const Colour ink { 0xfff4f5f7 }, track { 0xff33353d };
+    Colour disp, grid, inkDim, cL, cAcc, cR, cM, panel, panel2, line;
+    void use (int i)
+    {
+        const auto& k = looks[jlimit (0, 2, i)];
+        disp = Colour (k.disp); grid = Colour (k.grid); inkDim = Colour (k.inkDim); cL = Colour (k.cL); cAcc = Colour (k.cAcc); cR = Colour (k.cR); cM = Colour (k.cM);
+        panel = Colour (k.panel); panel2 = Colour (k.panel2); line = Colour (k.line);
+    }
+    // layout colours are stored in the default look; translate them to the current one
+    Colour themed (unsigned c) { const auto& k = looks[0]; return c == k.cL ? cL : c == k.cAcc ? cAcc : c == k.cR ? cR : c == k.cM ? cM : Colour (c); }
 }
 Rectangle<float> rf (const L::R& r) { return { (float) r.x, (float) r.y, (float) r.w, (float) r.h }; }
 Rectangle<int> ri (const L::R& r) { return { r.x, r.y, r.w, r.h }; }
@@ -73,12 +86,12 @@ public:
     void paint (Graphics& g) override
     {
         const auto kr = rf (def.r).translated ((float) -getX(), (float) -getY());
-        const float s = kr.getWidth() / 54.0f, cx = kr.getCentreX(), cy = kr.getCentreY(), r = 23.0f * s, n = param.getValue();
+        const float s = kr.getWidth() / 54.0f, cx = kr.getCentreX(), cy = kr.getCentreY(), r = 23.0f * s, n = pos();
         const float a0 = degreesToRadians (-135.0f), a1 = degreesToRadians (135.0f), av = a0 + n * (a1 - a0);
         auto arc = [&] (float from, float to, Colour c) { Path p; p.addCentredArc (cx, cy, r, r, 0.0f, from, to, true); g.setColour (c); g.strokePath (p, PathStrokeType (3.0f * s, PathStrokeType::curved, PathStrokeType::rounded)); };
         arc (a0, a1, col::track);
-        if (mid) { const float am = a0 + param.convertTo0to1 (0.0f) * (a1 - a0); if (std::abs (av - am) > 0.01f) arc (jmin (am, av), jmax (am, av), Colour (def.col)); }
-        else if (n > 0.002f) arc (a0, av, Colour (def.col));
+        if (mid) { const float am = a0 + param.convertTo0to1 (0.0f) * (a1 - a0); if (std::abs (av - am) > 0.01f) arc (jmin (am, av), jmax (am, av), col::themed (def.col)); }
+        else if (n > 0.002f) arc (a0, av, col::themed (def.col));
         const float br = 19.0f * s; const Rectangle<float> body (cx - br, cy - br, 2 * br, 2 * br);
         g.setGradientFill (ColourGradient (Colour (0xff3a3d47), cx - br * 0.3f, cy - br * 0.45f, Colour (0xff121317), cx + br, cy + br, true)); g.fillEllipse (body);
         g.setColour (Colours::black); g.drawEllipse (body, 1.0f); g.setColour (Colours::white.withAlpha (0.08f)); g.drawEllipse (body.reduced (1.5f), 1.0f);
@@ -87,28 +100,33 @@ public:
         if (hasKeyboardFocus (false)) { g.setColour (col::cM.withAlpha (0.6f)); g.drawEllipse (body.expanded (3.0f), 1.5f); }
         const auto vr = rf (def.v).translated ((float) -getX(), (float) -getY());
         g.setColour (col::cL); g.setFont (monoFont (vr.getHeight() >= 20 ? 13.0f : vr.getHeight() >= 15 ? 12.0f : 9.5f));
-        g.drawText (pvc::formatValue (def.id, param.convertFrom0to1 (n)), vr.expanded (30, 0).withHeight (jmin (vr.getHeight(), 17.0f)), Justification::centredTop, false);
+        g.drawText (pvc::formatValue (def.id, value (n)), vr.expanded (30, 0).withHeight (jmin (vr.getHeight(), 17.0f)), Justification::centredTop, false);
     }
-    void mouseDown (const MouseEvent& e) override { grabKeyboardFocus(); start = param.getValue(); y0 = e.position.y; attach.beginGesture(); }
+    void mouseDown (const MouseEvent& e) override { grabKeyboardFocus(); start = pos(); y0 = e.position.y; attach.beginGesture(); }
     void mouseDrag (const MouseEvent& e) override
     {
         const float dy = (y0 - e.position.y) * jmax (0.3f, getParentComponent()->getTransform().getScaleFactor());   // screen pixels
-        attach.setValueAsPartOfGesture (param.convertFrom0to1 (jlimit (0.0f, 1.0f, start + dy / (e.mods.isShiftDown() ? 700.0f : 160.0f))));
+        attach.setValueAsPartOfGesture (value (jlimit (0.0f, 1.0f, start + dy / (e.mods.isShiftDown() ? 700.0f : 160.0f))));
     }
     void mouseUp (const MouseEvent&) override { attach.endGesture(); }
     void mouseDoubleClick (const MouseEvent&) override { attach.setValueAsCompleteGesture (param.convertFrom0to1 (param.getDefaultValue())); }
     void mouseWheelMove (const MouseEvent&, const MouseWheelDetails& w) override
-    { if (w.deltaY != 0) attach.setValueAsCompleteGesture (param.convertFrom0to1 (jlimit (0.0f, 1.0f, param.getValue() + (w.deltaY > 0 ? 0.02f : -0.02f) * (w.isReversed ? -1.0f : 1.0f)))); }
+    { if (w.deltaY != 0) attach.setValueAsCompleteGesture (value (jlimit (0.0f, 1.0f, pos() + (w.deltaY > 0 ? 0.02f : -0.02f) * (w.isReversed ? -1.0f : 1.0f)))); }
     bool keyPressed (const KeyPress& k) override
     {
         float d = 0; const int c = k.getKeyCode();
         if (c == KeyPress::upKey || c == KeyPress::rightKey) d = 0.02f; else if (c == KeyPress::downKey || c == KeyPress::leftKey) d = -0.02f;
         else if (c == KeyPress::homeKey) { attach.setValueAsCompleteGesture (param.convertFrom0to1 (param.getDefaultValue())); return true; } else return false;
-        attach.setValueAsCompleteGesture (param.convertFrom0to1 (jlimit (0.0f, 1.0f, param.getValue() + d * (k.getModifiers().isShiftDown() ? 0.25f : 1.0f)))); return true;
+        attach.setValueAsCompleteGesture (value (jlimit (0.0f, 1.0f, pos() + d * (k.getModifiers().isShiftDown() ? 0.25f : 1.0f)))); return true;
     }
     bool hitTest (int x, int y) override { return ri (def.r).expanded (6).contains (x + getX(), y + getY()) || ri (def.v).contains (x + getX(), y + getY()); }
 private:
+    bool hw() const { return hwRange && hwRange->load() > 0.5f; }
+    float pos() const { return hw() ? jlimit (0.0f, 1.0f, std::log (jmax (100.0f, param.convertFrom0to1 (param.getValue())) / 100.0f) / std::log (30.0f)) : param.getValue(); }
+    float value (float n) const { return hw() ? 100.0f * std::pow (30.0f, n) : param.convertFrom0to1 (n); }
     RangedAudioParameter& param; const L::Knob& def; bool& bubbles; ParameterAttachment attach; float start = 0, y0 = 0; bool mid = false;
+public:
+    std::atomic<float>* hwRange = nullptr;   // only set on the Release knob
 };
 
 //==============================================================================
@@ -132,7 +150,7 @@ public:
     {
         setBounds (ri (d.r)); attach.sendInitialUpdate(); setTooltip (tipFor (id())); setMouseCursor (MouseCursor::PointingHandCursor);
         const String i (d.id);
-        label = i == "hpon" ? "HIGH PASS" : i == "lpon" ? "LOW PASS" : i == "tnoise" ? "VINTAGE\nNOISE" : i == "amk" ? "AUTO\nMAKEUP" : i == "lim" ? "TP\nLIMITER" : String (d.txt).toUpperCase();
+        label = i == "hpon" ? "HIGH PASS" : i == "lpon" ? "LOW PASS" : i == "tnoise" ? "VINTAGE\nNOISE" : i == "amk" ? "AUTO\nMAKEUP" : i == "lim" ? "TP\nLIMITER" : i == "lmt" ? "LEVEL\nMATCH" : String (d.txt).toUpperCase();
     }
     String id() const { return String (def.id) == "byp" ? "power" : String (def.id); }
     String getTooltip() override { return bubbles ? SettableTooltipClient::getTooltip() : String(); }
@@ -198,12 +216,13 @@ public:
     {
         setBounds (ri (L::disp)); spec.assign (PurrVoiceProcessor::specN / 2, -140.0f);
         notes.setMultiLine (true); notes.setReturnKeyStartsNewLine (true); notes.setFont (monoFont (14.0f));
-        notes.setColour (TextEditor::backgroundColourId, col::disp); notes.setColour (TextEditor::textColourId, col::ink); notes.setColour (TextEditor::outlineColourId, col::line);
+        lookChanged();
         notes.setTextToShowWhenEmpty ("Recall notes: mic, distance, singer, song, anything you want to find again. Saved with the project.", col::inkDim);
         notes.setText (proc.notes, false); notes.onTextChange = [this] { proc.notes = notes.getText(); };
         addChildComponent (notes); notes.setBounds (getLocalBounds().reduced (14));
         for (auto* a : { &gh, &eh, &dh }) a->assign (240, 0.0f);
     }
+    void lookChanged() { notes.setColour (TextEditor::backgroundColourId, col::disp); notes.setColour (TextEditor::textColourId, col::ink); notes.setColour (TextEditor::outlineColourId, col::line); repaint(); }
     int view = 0;   // 0 eq, 1 dyn, 2 tube, 3 gr, 4 flow, 5 notes
     void setView (int v) { view = v; notes.setVisible (v == 5); repaint(); }
 
@@ -278,6 +297,9 @@ public:
     }
 
     // ---- Dynamics ----
+    // The gate threshold is a level at the plugin input; the axis of the Dynamics view is the level after Gain and input trim.
+    float gateX (float v) const { return v + totalGain() + f ("itrim"); }
+    float gateDot() const { return jlimit (-70.0f, 0.0f, gateX (f ("ethr"))); }
     float transfer (float inp) const
     {
         float out = inp; const float ratio = f ("ratio"), thr = f ("thr"), ethr = f ("ethr");
@@ -301,7 +323,7 @@ public:
         { const auto u0 = dyxy (-70, -70, s, ox), u1 = dyxy (0, 0, s, ox); Path p; p.startNewSubPath (u0); p.lineTo (u1); Path d; const float dl[] = { 4.0f, 4.0f }; PathStrokeType (1.0f).createDashedStroke (d, p, dl, 2); g.setColour (col::inkDim); g.fillPath (d); }
         Path c; for (int i = 0; i <= 240; ++i) { const float iv = -70 + i / 240.0f * 70; const auto pp = dyxy (iv, jlimit (-70.0f, 0.0f, transfer (iv)), s, ox); if (i) c.lineTo (pp); else c.startNewSubPath (pp); }
         g.setColour (col::cAcc); g.strokePath (c, PathStrokeType (2.6f));
-        const auto th = dyxy (f ("thr"), f ("thr"), s, ox), re = dyxy (0, transfer (0), s, ox), ex = dyxy (f ("ethr"), f ("ethr"), s, ox);
+        const auto th = dyxy (f ("thr"), f ("thr"), s, ox), re = dyxy (0, transfer (0), s, ox), ex = dyxy (gateDot(), gateDot(), s, ox);
         auto dot = [&] (Point<float> p, float r, Colour c2, float a = 1.0f) { g.setColour (c2.withAlpha (a)); g.fillEllipse (p.x - r, p.y - r, 2 * r, 2 * r); if (a >= 1) { g.setColour (Colours::black); g.drawEllipse (p.x - r, p.y - r, 2 * r, 2 * r, 2.0f); } };
         if (f ("ratio") > 1.05f) { dot (th, 8, col::cAcc); dot (re, 7, col::cR); text (g, "thr " + String (f ("thr"), 1), th.x + 12, th.y - 8, col::cAcc, Justification::left, 11.5f);
             text (g, f ("ratio") >= 19.9f ? String ("20:1") : String (f ("ratio"), 1) + ":1", re.x - 10, re.y - 10, col::cR, Justification::right, 11.5f); }
@@ -420,7 +442,7 @@ public:
         if (view == 0) { drag = nearest (e.position); repaint(); }
         else if (view == 1)
         {
-            float s, ox; const auto th = dyxy (f ("thr"), f ("thr"), s, ox), re = dyxy (0, transfer (0), s, ox), ex = dyxy (f ("ethr"), f ("ethr"), s, ox);
+            float s, ox; const auto th = dyxy (f ("thr"), f ("thr"), s, ox), re = dyxy (0, transfer (0), s, ox), ex = dyxy (gateDot(), gateDot(), s, ox);
             float bd = 900; dragDyn = 0; int k = 1; for (auto p : { th, re, ex }) { const float d = e.position.getDistanceSquaredFrom (p); if (d < bd) { bd = d; dragDyn = k; } ++k; }
         }
         else if (view == 4) for (auto& [r, a] : flowBoxes) if (r.contains (e.position)) { if (a == 1) set ("eqpre", b ("eqpre") ? 0.0f : 1.0f); else set ("lim", b ("lim") ? 0.0f : 1.0f); }
@@ -438,7 +460,7 @@ public:
         {
             float s, ox; const auto a = dyxy (-70, -70, s, ox); const float inv = -70 + (e.position.x - ox) / s * 70, outv = -70 + (a.y - e.position.y) / s * 70;
             if (dragDyn == 1) set ("thr", jlimit (-64.0f, -4.0f, std::round (inv * 2) / 2));
-            else if (dragDyn == 3) set ("ethr", jlimit (-80.0f, 0.0f, std::round (inv * 2) / 2));
+            else if (dragDyn == 3) set ("ethr", jlimit (-80.0f, 0.0f, std::round ((inv - gateX (0)) * 2) / 2));
             else { const float d = outv - f ("thr"); set ("ratio", d < 0.4f ? 20.0f : jlimit (1.0f, 20.0f, std::round ((0 - f ("thr")) / jmax (0.3f, d) * 10) / 10)); }
         }
     }
@@ -473,22 +495,103 @@ public:
     std::function<void()> onClick;
 };
 
+// A card over the plugin's own window (Guide, Settings, About, preset names), like the mockup's cards. It is a normal child
+// component, so it shows wherever the plugin window shows, in every host.
+class Sheet : public Component
+{
+public:
+    Sheet (const String& t, std::function<void()> onClose) : title (t), close (std::move (onClose)) { setWantsKeyboardFocus (true); }
+    void head (const String& s) { rows.push_back ({ 0, s }); }
+    void text (const String& s) { rows.push_back ({ 1, s }); }
+    void edit (const String& s) { rows.push_back ({ 2, s }); }
+    void choice (const String& s, StringArray o, int sel, std::function<void (int)> f) { Row r { 3, s }; r.opts = o; r.sel = sel; r.pick = std::move (f); rows.push_back (std::move (r)); }
+    void button (const String& s, std::function<void()> f, bool main = false) { btns.push_back ({ s, std::move (f), main, {} }); }
+    String editText() const { return editor ? editor->getText().trim() : String(); }
+    void build()
+    {
+        const float w = 940, pad = 28, in = w - 2 * pad; float y = pad + 44;
+        for (auto& r : rows)
+        {
+            if (r.kind == 0) { r.area = { pad, y + 4, in, 24 }; y += 32; }
+            else if (r.kind == 1) { const auto tl = layout (r.s, in); r.area = { pad, y, in, tl.getHeight() }; y += tl.getHeight() + 14; }
+            else if (r.kind == 2) { r.area = { pad, y, in, 44 }; y += 60; }
+            else { r.boxes.clear(); float x = w - pad; for (int i = r.opts.size(); --i >= 0;) { const float bw = tw (r.opts[i], 20) + 30; x -= bw; r.boxes.insert (r.boxes.begin(), Rectangle<float> (x, y, bw, 40)); x -= 8; } r.area = { pad, y, x - pad, 40 }; y += 52; }
+        }
+        float x = w - pad; for (int i = (int) btns.size(); --i >= 0;) { auto& b = btns[(size_t) i]; const float bw = tw (b.s, 20) + 34; x -= bw; b.r = { x, y + 8, bw, 42 }; x -= 10; }
+        const float h = y + 50 + pad; box = Rectangle<float> (0, 0, w, h).withCentre (getLocalBounds().toFloat().getCentre());
+        for (auto& r : rows) if (r.kind == 2)
+        {
+            editor = std::make_unique<TextEditor>(); editor->setFont (monoFont (20.0f)); editor->setJustification (Justification::centredLeft); editor->setInputRestrictions (60); editor->setText (r.s, false);
+            editor->setColour (TextEditor::backgroundColourId, col::disp); editor->setColour (TextEditor::textColourId, col::ink); editor->setColour (TextEditor::outlineColourId, col::line); editor->setColour (TextEditor::focusedOutlineColourId, col::cL);
+            addAndMakeVisible (*editor); editor->setBounds (r.area.translated (box.getX(), box.getY()).toNearestInt()); editor->onReturnKey = [this] { press ((int) btns.size() - 1); }; editor->onEscapeKey = [this] { close(); };
+            if (editor->isShowing()) { editor->grabKeyboardFocus(); editor->selectAll(); }
+        }
+        if (! editor && isShowing()) grabKeyboardFocus();
+        repaint();
+    }
+    void refresh() { repaint(); }
+    void paint (Graphics& g) override
+    {
+        g.fillAll (Colours::black.withAlpha (0.67f)); DropShadow (Colours::black, 40, { 0, 14 }).drawForRectangle (g, box.toNearestInt());
+        g.setColour (col::panel); g.fillRoundedRectangle (box, 8); g.setColour (col::inkDim.withAlpha (0.45f)); g.drawRoundedRectangle (box.reduced (0.5f), 8, 1.2f);
+        Graphics::ScopedSaveState ss (g); g.addTransform (AffineTransform::translation (box.getX(), box.getY()));
+        g.setColour (col::ink); g.setFont (labelFont (32.0f, true, 0.14f)); g.drawText (title.toUpperCase(), Rectangle<float> (28, 24, 880, 36), Justification::centredLeft, false);
+        for (auto& r : rows)
+        {
+            if (r.kind == 0) { g.setColour (col::cL); g.setFont (labelFont (19.0f, true, 0.18f)); g.drawText (r.s.toUpperCase(), r.area, Justification::centredLeft, false); }
+            else if (r.kind == 1) layout (r.s, r.area.getWidth()).draw (g, r.area);
+            else if (r.kind == 3)
+            {
+                g.setColour (col::ink); g.setFont (labelFont (21.0f)); g.drawFittedText (r.s, r.area.toNearestInt(), Justification::centredLeft, 2, 0.9f);
+                for (int i = 0; i < r.opts.size(); ++i) chip (g, r.boxes[(size_t) i], r.opts[i], i == r.sel);
+            }
+        }
+        for (auto& b : btns) chip (g, b.r, b.s, b.main);
+    }
+    void mouseDown (const MouseEvent& e) override { if (! box.contains (e.position)) close(); }
+    void mouseUp (const MouseEvent& e) override
+    {
+        const auto p = e.position - box.getPosition();
+        for (int i = 0; i < (int) btns.size(); ++i) if (btns[(size_t) i].r.contains (p)) { press (i); return; }
+        for (auto& r : rows) for (int i = 0; i < (int) r.boxes.size(); ++i) if (r.boxes[(size_t) i].contains (p)) { r.sel = i; repaint(); if (auto f = r.pick) f (i); return; }
+    }
+    void mouseMove (const MouseEvent& e) override
+    {
+        const auto p = e.position - box.getPosition(); bool on = false; for (auto& b : btns) on = on || b.r.contains (p); for (auto& r : rows) for (auto& q : r.boxes) on = on || q.contains (p);
+        setMouseCursor (on ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor);
+    }
+    bool keyPressed (const KeyPress& k) override { if (k == KeyPress::escapeKey || k == KeyPress::returnKey) { if (k == KeyPress::returnKey && editor) press ((int) btns.size() - 1); else close(); } return true; }
+private:
+    struct Row { int kind; String s; StringArray opts {}; int sel = 0; std::function<void (int)> pick {}; Rectangle<float> area {}; std::vector<Rectangle<float>> boxes {}; };
+    struct Btn { String s; std::function<void()> f; bool main; Rectangle<float> r; };
+    void press (int i) { auto f = btns[(size_t) i].f; if (f) f(); close(); }
+    static float tw (const String& s, float h) { return GlyphArrangement::getStringWidth (labelFont (h, true, 0.06f), s.toUpperCase()); }
+    static TextLayout layout (const String& s, float w) { AttributedString a; a.setLineSpacing (3.0f); a.append (s, labelFont (21.0f, false, 0.02f), Colour (0xffd6d8de)); TextLayout t; t.createLayout (a, w); return t; }
+    static void chip (Graphics& g, Rectangle<float> r, const String& s, bool on)
+    {
+        g.setColour (on ? col::cL.withAlpha (0.13f) : col::panel2); g.fillRoundedRectangle (r, 3); g.setColour (on ? col::cL : col::line); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1.4f);
+        g.setColour (on ? col::cL : col::ink); g.setFont (labelFont (20.0f, true, 0.06f)); g.drawText (s.toUpperCase(), r, Justification::centred, false);
+    }
+    String title; std::function<void()> close; std::vector<Row> rows; std::vector<Btn> btns; Rectangle<float> box; std::unique_ptr<TextEditor> editor;
+};
+
 class LaF : public LookAndFeel_V4
 {
 public:
-    LaF()
+    LaF() { refresh(); }
+    void refresh()
     {
-        setColour (PopupMenu::backgroundColourId, col::panel); setColour (PopupMenu::textColourId, col::ink); setColour (PopupMenu::highlightedBackgroundColourId, Colour (0xff241238));
-        setColour (PopupMenu::highlightedTextColourId, Colour (0xffE1CBF4)); setColour (PopupMenu::headerTextColourId, col::cL);
+        setColour (PopupMenu::backgroundColourId, col::panel); setColour (PopupMenu::textColourId, col::ink); setColour (PopupMenu::highlightedBackgroundColourId, col::panel2);
+        setColour (PopupMenu::highlightedTextColourId, col::cL); setColour (PopupMenu::headerTextColourId, col::cL);
         setColour (ComboBox::backgroundColourId, Colour (0xff101115)); setColour (ComboBox::textColourId, col::ink); setColour (ComboBox::outlineColourId, col::line); setColour (ComboBox::arrowColourId, col::ink);
         setColour (TooltipWindow::backgroundColourId, Colour (0xff1c1d22)); setColour (TooltipWindow::textColourId, col::ink); setColour (TooltipWindow::outlineColourId, col::line);
-        setColour (AlertWindow::backgroundColourId, col::panel); setColour (AlertWindow::textColourId, col::ink); setColour (AlertWindow::outlineColourId, col::line);
         setColour (TextButton::buttonColourId, Colour (0xff1c1d22)); setColour (TextButton::textColourOffId, col::ink); setColour (TextEditor::backgroundColourId, Colour (0xff101115));
     }
     Font getComboBoxFont (ComboBox&) override { return labelFont (13.0f, true); }
-    Font getPopupMenuFont() override { return labelFont (16.0f); }
-    Font getAlertWindowMessageFont() override { return labelFont (15.0f); }
-    Font getAlertWindowTitleFont() override { return labelFont (20.0f, true); }
+    Font getPopupMenuFont() override { return labelFont (22.0f); }
+    // menus open inside the plugin window, not as windows of their own: hosts keep those behind, or on another screen
+    PopupMenu::Options getOptionsForComboBoxPopupMenu (ComboBox& b, Label& l) override { return LookAndFeel_V4::getOptionsForComboBoxPopupMenu (b, l).withParentComponent (menuParent).withStandardItemHeight (30); }
+    Component* menuParent = nullptr;
     Font getTextButtonFont (TextButton&, int) override { return labelFont (15.0f, true); }
     Rectangle<int> getTooltipBounds (const String& t, Point<int> pos, Rectangle<int> parent) override
     {
@@ -513,11 +616,10 @@ struct PurrVoiceEditor::Content : public Component
 {
     Content (PurrVoiceEditor& o, PurrVoiceProcessor& p) : owner (o), proc (p), display (p)
     {
-        setLookAndFeel (&laf);
-        face = ImageCache::getFromMemory (BinaryData::faceplate_png, BinaryData::faceplate_pngSize);
+        laf.menuParent = this; setLookAndFeel (&laf); applyLook();
         // the walnut wood cheeks of the suite (same files as cat-ui assets/wood, see catui::drawWoodCheeks)
         woodL = ImageCache::getFromMemory (BinaryData::woodleft_jpg, BinaryData::woodleft_jpgSize); woodR = ImageCache::getFromMemory (BinaryData::woodright_jpg, BinaryData::woodright_jpgSize);
-        for (auto& k : L::knobs) if (auto* prm = proc.apvts.getParameter (k.id)) addAndMakeVisible (knobs.add (new KnobW (*prm, k, proc.bubbles)));
+        for (auto& k : L::knobs) if (auto* prm = proc.apvts.getParameter (k.id)) { auto* w = new KnobW (*prm, k, proc.bubbles); if (String (k.id) == "rel") w->hwRange = proc.apvts.getRawParameterValue ("hwr"); addAndMakeVisible (knobs.add (w)); }
         for (auto& l : L::leds) if (auto* prm = proc.apvts.getParameter (String (l.id) == "byp" ? "power" : l.id)) addAndMakeVisible (leds.add (new LedW (*prm, l, proc.bubbles)));
         for (int i = 0; i < (int) std::size (L::sws); ++i)
         { const String id (L::sws[i].id); if (auto* prm = proc.apvts.getParameter (id == "eqpos" ? "eqpre" : id)) addAndMakeVisible (sws.add (new SwitchW (*prm, i, proc.bubbles))); }
@@ -545,8 +647,9 @@ struct PurrVoiceEditor::Content : public Component
 
     void paint (Graphics& g) override
     {
+        const float px = g.getInternalContext().getPhysicalPixelScaleFactor(); faceWant = jlimit (400, face.getWidth(), roundToInt (px * (float) L::W));
         g.setImageResamplingQuality (Graphics::highResamplingQuality);
-        g.drawImage (face, Rectangle<float> (0, 0, (float) L::W, (float) L::H));
+        g.drawImage (faceFit.isValid() ? faceFit : face, Rectangle<float> (0, 0, (float) L::W, (float) L::H));
         g.drawImage (woodL, Rectangle<float> (0, 0, (float) kCheek, (float) L::H)); g.drawImage (woodR, Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) L::H));
         g.setColour (Colours::black.withAlpha (0.6f)); g.drawRect (Rectangle<float> (0, 0, (float) kCheek, (float) L::H), 1.0f); g.drawRect (Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) L::H), 1.0f);
         // active tab
@@ -557,7 +660,7 @@ struct PurrVoiceEditor::Content : public Component
         g.setColour (col::ink); g.setFont (monoFont (16.0f)); g.drawText (proc.presetName, rf (L::pName).withTrimmedLeft (12).withTrimmedRight (40), Justification::centredLeft, true);
         // preamp readouts
         const float tk = proc.live.tubeK.load(), gain = 0.6f * f ("gpos") - (f ("pad") > 0.5f ? 20.0f : 0.0f) + 1.5f * tk;
-        g.setColour (col::inkDim); g.setFont (monoFont (12.0f)); g.drawText ("gain " + pvc::fmtDb (gain), rf (L::gTot).expanded (30, 2), Justification::centredRight, false);
+        g.setColour (col::inkDim); g.setFont (monoFont (12.0f)); g.drawText ("gain " + pvc::fmtDb (gain), rf (L::gTot).withTrimmedLeft (-60).expanded (0, 2), Justification::centredRight, false);
         const auto& tb = kTubes[jlimit (0, 9, (int) f ("tube"))];
         g.setColour (col::cAcc); g.setFont (labelFont (14.0f, true)); { const auto rr = rf (L::tRate); g.drawText (tb.rate, Rectangle<float> (rr.getRight() - 80, rr.getY() - 2, 80, rr.getHeight() + 4), Justification::centredRight, false); }
         for (int i = 0; i < 4; ++i) { const auto d = rf (L::tDots); const float s = d.getHeight() - 1; g.setColour (i < tb.lvl ? col::cAcc : Colour (0xff3a3d48)); g.fillEllipse (d.getX() + (float) i * (s + 1.5f), d.getY() + 0.5f, s, s); }
@@ -574,6 +677,8 @@ struct PurrVoiceEditor::Content : public Component
         { static const char* sl[5] = { "6 dB/OCT", "12 dB/OCT", "24 dB/OCT", "48 dB/OCT", "96 dB/OCT" }; int k = 0;
           for (auto r0 : { L::hpsB, L::lpsB }) { const auto r = rf (r0); g.setColour (Colour (0xff101115)); g.fillRoundedRectangle (r, 3); g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1.0f);
             g.setColour (col::cAcc); g.setFont (monoFont (11.5f)); g.drawText (sl[jlimit (0, 4, (int) f (k ? "lps" : "hps"))], r, Justification::centred, false); ++k; } }
+        { const bool hw = f ("hwr") > 0.5f; const String t[3] = { hw ? "300ms" : "3ms", hw ? "1s" : "100ms", hw ? "100ms" : "0.1ms" }; int k = 0;   // corner scale of the Release knob
+          for (auto r0 : { L::relC0, L::relC1, L::relC2 }) { const auto r = rf (r0); g.setColour (col::inkDim); g.setFont (monoFont (12.0f)); g.drawText (t[k], k == 1 ? r.withWidth (90) : r.withTrimmedLeft (-60), k == 1 ? Justification::centredLeft : Justification::centredRight, false); ++k; } }
         paintVU (g); paintMeters (g); paintRo (g);
     }
     void paintVU (Graphics& g)
@@ -598,7 +703,7 @@ struct PurrVoiceEditor::Content : public Component
         for (int k = 0; k < 2; ++k)
         {
             const float y = r.getY() + 6 + (float) k * (rh + 4); text (g, k ? "R" : "L", r.getX() + 12, y + rh / 2 + 4, col::inkDim, Justification::horizontallyCentred, 11.0f);
-            for (int s = 0; s < 50; ++s) { const float d = lo + (float) (s + 1) * (0 - lo) / 50, on = lv[k] >= d - 0.5f * (0 - lo) / 50; g.setColour ((d > -0.01f ? col::cR : d > -12 ? col::cM : Colour (0xff6CC9F5)).withAlpha (on ? 1.0f : 0.13f)); g.fillRect (x0 + (float) s * sw, y, sw - 1, rh); }
+            for (int s = 0; s < 50; ++s) { const float d = lo + (float) (s + 1) * (0 - lo) / 50, on = lv[k] >= d - 0.5f * (0 - lo) / 50; g.setColour ((d > -0.01f ? Colour (0xffFF1383) : d > -12 ? Colour (0xffA43DFF) : Colour (0xff6CC9F5)).withAlpha (on ? 1.0f : 0.13f)); g.fillRect (x0 + (float) s * sw, y, sw - 1, rh); }
             const float px = x0 + jlimit (0.0f, 1.0f, (pk[k] - lo) / (0 - lo)) * (x1 - x0); g.setColour (col::ink); g.fillRect (px - 1, y - 1, 2.0f, rh + 2);
             const bool clip = pk[k] > -0.2f; g.setColour (col::cR.withAlpha (clip ? 1.0f : 0.2f)); g.fillRect (x1 + 8, y, 38.0f, rh);
             if (k == 0) text (g, "CLIP", x1 + 27, y + rh / 2 + 3, clip ? Colours::white : col::inkDim, Justification::horizontallyCentred, 9.0f);
@@ -628,8 +733,11 @@ struct PurrVoiceEditor::Content : public Component
         if (ol > mPl || now - tPl > 2000) { mPl = ol; tPl = now; } if (orr > mPr || now - tPr > 2000) { mPr = orr; tPr = now; }
         if (i > mIn || now - tIn > 2000) { mIn = i; tIn = now; } if (o > mOut || now - tOut > 2000) { mOut = o; tOut = now; }
         mVu += (db (lv.rms.load()) - mVu) * 0.33f; mGr = lv.gr.load(); mEg = lv.eg.load(); mDg = lv.dgr.load();
+        if (const float hw = f ("hwr"); hw != lastHw) { lastHw = hw; for (auto* k : knobs) if (k->hwRange) k->repaint(); }
+        if (lookShown != proc.look) applyLook();
+        if (faceWant > 0 && (! faceFit.isValid() || faceFit.getWidth() != faceWant)) { faceFit = shrink (face, faceWant); repaint(); }
         display.tick();
-        for (auto r : { L::cvGR, L::cvVU, L::cvM, L::ro, L::gTot, L::settleB, L::settleT, L::hpsB, L::lpsB }) repaint (ri (r).expanded (32, 4));
+        for (auto r : { L::cvGR, L::cvVU, L::cvM, L::ro, L::gTot, L::settleB, L::settleT, L::hpsB, L::lpsB, L::relC0, L::relC1, L::relC2 }) repaint (ri (r).expanded (32, 4));
         if (proc.presetName != shownName) { shownName = proc.presetName; repaint (ri (L::pName)); }
     }
     void mouseDoubleClick (const MouseEvent& e) override { if (e.x < kCheek || e.x > L::W - kCheek) owner.resetZoom(); }
@@ -648,6 +756,33 @@ struct PurrVoiceEditor::Content : public Component
         for (auto& n : proc.userPresetNames()) v.push_back ({ true, -1, n }); return v;
     }
     void load (const Item& it) { if (it.user) proc.loadUser (it.name); else proc.loadFactory (it.index); repaint(); }
+    // The faceplate picture is twice the design size. Shrinking it with a plain resampler drops one pixel lines (minus signs), so it is
+    // averaged down once to the exact window size (every source pixel counts), whenever the size or the look changes.
+    static Image shrink (const Image& src, int w)
+    {
+        const int sw = src.getWidth(), sh = src.getHeight(), h = jmax (1, roundToInt ((double) w * sh / sw)); if (w >= sw) return src;
+        Image out (Image::RGB, w, h, false); Image s2 = src.convertedToFormat (Image::RGB); const Image::BitmapData a (s2, Image::BitmapData::readOnly); Image::BitmapData b (out, Image::BitmapData::writeOnly);
+        std::vector<float> acc ((size_t) w * 3), row ((size_t) w * 3); const double kx = (double) sw / w, ky = (double) sh / h;
+        auto rowAt = [&] (int y) { const uint8* p = a.getLinePointer (y); for (int x = 0; x < w; ++x) { const double x0 = x * kx, x1 = x0 + kx; float c[3] = { 0, 0, 0 };
+            for (int i = (int) x0; i < sw && i < x1; ++i) { const float q = (float) (jmin (x1, i + 1.0) - jmax (x0, (double) i)); const uint8* t = p + i * a.pixelStride; for (int k = 0; k < 3; ++k) c[k] += q * (float) t[k]; }
+            for (int k = 0; k < 3; ++k) row[(size_t) (x * 3 + k)] = c[k] / (float) kx; } };
+        int have = -1;
+        for (int y = 0; y < h; ++y)
+        {
+            const double y0 = y * ky, y1 = y0 + ky; std::fill (acc.begin(), acc.end(), 0.0f);
+            for (int i = (int) y0; i < sh && i < y1; ++i) { if (i != have) { rowAt (i); have = i; } const float q = (float) ((jmin (y1, i + 1.0) - jmax (y0, (double) i)) / ky); for (size_t k = 0; k < acc.size(); ++k) acc[k] += q * row[k]; }
+            uint8* o = b.getLinePointer (y); for (int x = 0; x < w; ++x) for (int k = 0; k < 3; ++k) o[x * b.pixelStride + k] = (uint8) jlimit (0, 255, roundToInt (acc[(size_t) (x * 3 + k)]));
+        }
+        return out;
+    }
+    void applyLook()
+    {
+        lookShown = proc.look; col::use (proc.look); laf.refresh();
+        face = proc.look == 1 ? ImageCache::getFromMemory (BinaryData::faceplatenavy_png, BinaryData::faceplatenavy_pngSize) : proc.look == 2 ? ImageCache::getFromMemory (BinaryData::faceplatesoda_png, BinaryData::faceplatesoda_pngSize)
+                              : ImageCache::getFromMemory (BinaryData::faceplate_png, BinaryData::faceplate_pngSize);
+        faceFit = {}; if (faceWant > 0) faceFit = shrink (face, faceWant);
+        display.lookChanged(); sendLookAndFeelChange(); repaint();
+    }
     void step (int d)
     {
         auto v = allPresets(); if (v.empty()) return; int cur = 0;
@@ -658,15 +793,14 @@ struct PurrVoiceEditor::Content : public Component
     {
         PopupMenu m; auto v = allPresets(); m.addSectionHeader ("Factory"); int id = 1;
         for (auto& it : v) { if (it.user && id == (int) proc.factory.size() + 1) m.addSectionHeader ("Yours"); m.addItem (id++, it.name, true, it.name == proc.presetName); }
-        m.showMenuAsync (PopupMenu::Options().withTargetComponent (hits[2]), [this, v] (int r) { if (r > 0 && r <= (int) v.size()) load (v[(size_t) r - 1]); });
+        m.showMenuAsync (PopupMenu::Options().withTargetComponent (hits[2]).withParentComponent (this), [this, v] (int r) { if (r > 0 && r <= (int) v.size()) load (v[(size_t) r - 1]); });
     }
+    // ---- cards: drawn inside the plugin window, never a window of their own ----
+    Sheet& card (const String& title) { const int id = ++sheetId; sheet = std::make_unique<Sheet> (title, [this, id] { MessageManager::callAsync ([sp = SafePointer<Content> (this), id] { if (sp && sp->sheetId == id) { sp->sheet.reset(); sp->grabKeyboardFocus(); } }); }); return *sheet; }   // a card only closes itself, never the next one
+    void show() { addAndMakeVisible (*sheet); sheet->setBounds (getLocalBounds()); sheet->build(); }
     void ask (const String& title, const String& msg, const String& def, std::function<void (String)> done)
-    {
-        auto* w = new AlertWindow (title, msg, MessageBoxIconType::NoIcon); w->setLookAndFeel (&laf);
-        w->addTextEditor ("name", def); w->addButton ("OK", 1, KeyPress (KeyPress::returnKey)); w->addButton ("Cancel", 0, KeyPress (KeyPress::escapeKey));
-        w->enterModalState (true, ModalCallbackFunction::create ([w, done] (int r) { const String s = w->getTextEditorContents ("name").trim(); if (r == 1 && s.isNotEmpty()) done (s); }), true);
-    }
-    void info (const String& title, const String& msg) { AlertWindow::showAsync (MessageBoxOptions().withTitle (title).withMessage (msg).withButton ("OK").withAssociatedComponent (this), nullptr); }
+    { auto& c = card (title); c.text (msg); c.edit (def); c.button ("Cancel", {}); c.button ("OK", [this, done] { const String s = sheet->editText(); if (s.isNotEmpty()) MessageManager::callAsync ([done, s, sp = SafePointer<Content> (this)] { if (sp) done (s); }); }, true); show(); }
+    void info (const String& title, const String& msg) { auto& c = card (title); c.text (msg); c.button ("Close", {}, true); show(); }
     void savePreset()
     {
         const bool isFactory = proc.currentFactory >= 0;
@@ -674,8 +808,9 @@ struct PurrVoiceEditor::Content : public Component
         {
             if (proc.userPresetNames().contains (n))
             {
-                AlertWindow::showAsync (MessageBoxOptions().withTitle ("Preset exists").withMessage ("\"" + n + "\" already exists.").withButton ("Overwrite").withButton ("Save as new").withButton ("Cancel").withAssociatedComponent (this),
-                    [this, n] (int r) { if (r == 1) proc.saveUser (n); else if (r == 2) { int k = 2; while (proc.userPresetNames().contains (n + " " + String (k))) ++k; proc.saveUser (n + " " + String (k)); } repaint(); });
+                auto& c = card ("Preset exists"); c.text ("\"" + n + "\" already exists."); c.button ("Cancel", {});
+                c.button ("Save as new", [this, n] { int k = 2; while (proc.userPresetNames().contains (n + " " + String (k))) ++k; proc.saveUser (n + " " + String (k)); repaint(); });
+                c.button ("Overwrite", [this, n] { proc.saveUser (n); repaint(); }, true); show();
             }
             else { if (! proc.saveUser (n)) info ("Save", "Could not write the preset file."); repaint(); }
         });
@@ -685,11 +820,10 @@ struct PurrVoiceEditor::Content : public Component
         const bool user = proc.currentFactory < 0 && proc.userPresetNames().contains (proc.presetName);
         PopupMenu m; m.addItem (1, "Rename", user); m.addItem (2, "Delete", user); m.addSeparator(); m.addItem (3, "Export preset..."); m.addItem (4, "Import preset..."); m.addSeparator(); m.addItem (5, "Init (clean start)");
         m.addItem (6, "Open the preset folder");
-        m.showMenuAsync (PopupMenu::Options().withTargetComponent (hits[4]), [this] (int r)
+        m.showMenuAsync (PopupMenu::Options().withTargetComponent (hits[4]).withParentComponent (this), [this] (int r)
         {
             if (r == 1) ask ("Rename", "New name:", proc.presetName, [this] (String n) { const String old = proc.presetName; if (proc.saveUser (n)) proc.deleteUser (old); repaint(); });
-            else if (r == 2) AlertWindow::showAsync (MessageBoxOptions().withTitle ("Delete").withMessage ("Delete \"" + proc.presetName + "\"?").withButton ("Delete").withButton ("Cancel").withAssociatedComponent (this),
-                    [this] (int b) { if (b == 1) { proc.deleteUser (proc.presetName); proc.loadFactory (0); repaint(); } });
+            else if (r == 2) { auto& c = card ("Delete"); c.text ("Delete \"" + proc.presetName + "\"?"); c.button ("Cancel", {}); c.button ("Delete", [this] { proc.deleteUser (proc.presetName); proc.loadFactory (0); repaint(); }, true); show(); }
             else if (r == 3) { chooser = std::make_unique<FileChooser> ("Export preset", File::getSpecialLocation (File::userDocumentsDirectory).getChildFile (File::createLegalFileName (proc.presetName) + ".pvcpreset"), "*.pvcpreset");
                 chooser->launchAsync (FileBrowserComponent::saveMode | FileBrowserComponent::warnAboutOverwriting, [this] (const FileChooser& c) { if (c.getResult() != File()) proc.exportTo (c.getResult().withFileExtension ("pvcpreset")); }); }
             else if (r == 4) { chooser = std::make_unique<FileChooser> ("Import preset", File::getSpecialLocation (File::userDocumentsDirectory), "*.pvcpreset");
@@ -700,39 +834,40 @@ struct PurrVoiceEditor::Content : public Component
     }
     void guide()
     {
-        info ("Guide", "Purrr Voice Channel is a tube channel strip for voice: preamp with a tube, expander or gate, compressor with de-esser, 4 band EQ before or after the dynamics, output.\n\n"
-                       "Start with Gain: it drives the tube, like the hardware. Pick a tube, then shape it with Voicing (its own tone), Colour (warm to nasty) and Variation (how different the tubes are).\n\n"
-                       "Knobs: drag up or down (Shift = fine), wheel, arrow keys, double-click resets.\n"
-                       "Keys: 1 to 6 switch the display (EQ, Dynamics, Tube, GR history, Signal flow, Recall notes), B toggles Power.\n"
-                       "Display: drag the dots on the EQ and Dynamics views.\n"
-                       "Window: drag any edge or corner (the shape stays), double-click a wood side for 100 %.");
+        auto& c = card ("Quick guide");
+        c.head ("Signal path"); c.text ("Input, preamp (gain, tube, low cut, invert), high pass and low pass, the EQ (if set to pre), the expander or gate, the compressor with de-esser, the EQ (if set to post) and the output level.");
+        c.head ("Start here"); c.text ("Pick a preset, raise Gain to push the tube, then shape it: Voicing is the tube's own tone (above 100 % also air, sparkle and width), Colour goes from warm to nasty, Variation sets how different the tubes are. Level match keeps the loudness steady, so you compare tone and not volume.");
+        c.head ("Views"); c.text ("EQ: drag the four dots, wheel for Q. Dynamics: drag the threshold, the ratio end and the expander or gate dot. Tube, GR history, Signal flow and Recall notes show the rest. Keys 1 to 6 switch the view, B toggles Power.");
+        c.head ("Expander and gate"); c.text ("They only turn the sound down while it is quieter than the threshold. Raise the threshold until the Exp./gate light and the GR numbers move.");
+        c.head ("Knobs and window"); c.text ("Drag up or down (Shift is fine), wheel, arrow keys, double-click resets. Drag any edge or corner of the window; double-click a wood side for 100 %.");
+        c.button ("Close", {}, true); show();
     }
     void settings()
     {
-        PopupMenu m; m.addItem (1, "Info bubbles", true, proc.bubbles); m.addSeparator();
-        for (int p : { 70, 85, 100, 115, 130 }) m.addItem (100 + p, "Window " + String (p) + " %", true, std::abs ((float) owner.getWidth() / kDefaultW * 100 - (float) p) < 1.5f);
-        m.showMenuAsync (PopupMenu::Options().withTargetComponent (hits[6]), [this] (int r)
-        { if (r == 1) proc.bubbles = ! proc.bubbles; else if (r > 100) { const int w = kDefaultW * (r - 100) / 100; owner.setSize (w, (int) std::lround (w * (double) L::H / L::W)); } });
+        auto& c = card ("Settings");
+        c.choice ("Info bubbles after 1 s of hovering", { "Off", "On" }, proc.bubbles ? 1 : 0, [this] (int i) { proc.bubbles = i == 1; proc.saveSettings(); });
+        c.choice ("Eco mode (fewer screen updates, less CPU; audio is not affected)", { "Off", "On" }, proc.eco ? 1 : 0, [this] (int i) { proc.eco = i == 1; proc.saveSettings(); owner.startTimerHz (proc.eco ? 12 : 30); });
+        c.choice ("Look (colour theme)", { "PurrOne", "Neon Navy", "Purple Soda Pop" }, proc.look, [this] (int i) { proc.look = i; proc.saveSettings(); applyLook(); if (sheet) sheet->refresh(); });
+        const int ps[] = { 70, 85, 100, 115, 130 }; int cur = -1; for (int i = 0; i < 5; ++i) if (std::abs ((float) owner.getWidth() / kDefaultW * 100 - (float) ps[i]) < 1.5f) cur = i;
+        c.choice ("Window size", { "70 %", "85 %", "100 %", "115 %", "130 %" }, cur, [this] (int i) { const int w = kDefaultW * std::array<int, 5> { 70, 85, 100, 115, 130 }[(size_t) i] / 100; owner.setSize (w, (int) std::lround (w * (double) L::H / L::W)); });
+        c.text ("Drawing stops by itself while the window is hidden. Audio and automation keep running."); c.button ("Close", {}, true); show();
     }
     void about()
     {
-        AlertWindow::showAsync (MessageBoxOptions().withTitle ("About & Support").withMessage (String ("Purrr Voice Channel ") + JucePlugin_VersionString + " by Studio 87.\n"
-            "Free and open source, AGPL-3.0-or-later. Collects nothing, makes no network calls; the buttons below only open a page in your browser when you click them.\n\n"
-            "Your presets live in:\n" + PurrVoiceProcessor::presetDir().getFullPathName() + "\n\n"
-            "A software tube channel strip in the spirit of a classic voice channel. No brand names, no affiliation; tube names are our own cat names.")
-            .withButton ("Support on Ko-fi").withButton ("Open Studio 87 Gear Updater").withButton ("Open on GitHub").withButton ("Close").withAssociatedComponent (this),
-            [] (int r)
-            {
-                const URL gh ("https://github.com/SpeakingColors/purrrvoicechannel");
-                if (r == 1) URL ("https://ko-fi.com/studio87").launchInDefaultBrowser();
-                else if (r == 2) { if (! URL ("studio87://open?product=purrrvoicechannel").launchInDefaultBrowser()) gh.launchInDefaultBrowser(); }   // no network call; falls back to GitHub
-                else if (r == 3) gh.launchInDefaultBrowser();
-            });
+        auto& c = card ("About & Support"); const auto gh = [] { URL ("https://github.com/SpeakingColors/purrrvoicechannel").launchInDefaultBrowser(); };
+        c.text (String ("Purrr Voice Channel v") + JucePlugin_VersionString + " by Studio 87, AGPL-3.0-or-later. Free and open source. It collects nothing and makes no network calls; the buttons below only open a page in your browser when you click them.");
+        c.text ("A tube channel strip for voices and instruments, made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.");
+        c.head ("Your presets live in"); c.text (PurrVoiceProcessor::presetDir().getFullPathName());
+        c.head ("Support"); c.text ("If it helps your music, a coffee on Ko-fi keeps new plugins coming.");
+        c.button ("Support on Ko-fi", [] { URL ("https://ko-fi.com/studio87").launchInDefaultBrowser(); });
+        c.button ("Open Studio 87 Gear Updater", [gh] { if (! URL ("studio87://open?product=purrrvoicechannel").launchInDefaultBrowser()) gh(); });   // falls back to GitHub
+        c.button ("Open on GitHub", gh); c.button ("Close", {}, true); show();
     }
 
-    PurrVoiceEditor& owner; PurrVoiceProcessor& proc; LaF laf; Image face, woodL, woodR; static constexpr int kCheek = 30; Display display;
+    PurrVoiceEditor& owner; PurrVoiceProcessor& proc; LaF laf; Image face, faceFit; int faceWant = 0; Image woodL, woodR; static constexpr int kCheek = 30; Display display;
     OwnedArray<KnobW> knobs; OwnedArray<LedW> leds; OwnedArray<SwitchW> sws; OwnedArray<HitButton> hits; ComboBox tubeBox; std::unique_ptr<ComboBoxParameterAttachment> tubeAttach;
     std::unique_ptr<FileChooser> chooser; int view = 0; String shownName;
+    std::unique_ptr<Sheet> sheet; int sheetId = 0; float lastHw = -1; int lookShown = -1;
     float mAl = -90, mAr = -90, mPl = -90, mPr = -90, mIn = -90, mOut = -90, mVu = -90, mGr = 0, mEg = 0, mDg = 0; double tPl = 0, tPr = 0, tIn = 0, tOut = 0;
 };
 
@@ -742,6 +877,7 @@ PurrVoiceEditor::PurrVoiceEditor (PurrVoiceProcessor& p) : AudioProcessorEditor 
     content = std::make_unique<Content> (*this, p); addAndMakeVisible (*content);
     tips.setLookAndFeel (&content->laf);
     if (const char* v = std::getenv ("PVC_VIEW")) content->setView (jlimit (0, 5, std::atoi (v)));   // test hook for screenshots
+    if (const char* v = std::getenv ("PVC_CARD")) { const int k = std::atoi (v); MessageManager::callAsync ([sp = SafePointer<PurrVoiceEditor> (this), k] { if (sp) { auto& c = *sp->content; k == 1 ? c.guide() : k == 2 ? c.settings() : k == 3 ? c.about() : k == 4 ? c.savePreset() : k == 5 ? c.presetMenu() : c.tubeBox.showPopup(); } }); }
     constrainer.setFixedAspectRatio ((double) L::W / L::H); constrainer.setSizeLimits (900, (int) (900.0 * L::H / L::W), 2800, (int) (2800.0 * L::H / L::W));
     setConstrainer (&constrainer);
     border = std::make_unique<ResizableBorderComponent> (this, &constrainer); border->setBorderThickness (BorderSize<int> (6)); addAndMakeVisible (*border);   // every side and corner
@@ -749,7 +885,7 @@ PurrVoiceEditor::PurrVoiceEditor (PurrVoiceProcessor& p) : AudioProcessorEditor 
     setResizable (true, false);
     const int w = jlimit (900, 2800, proc.editorWidth > 0 ? proc.editorWidth : kDefaultW);
     setSize (w, (int) std::lround (w * (double) L::H / L::W));
-    startTimerHz (30);
+    startTimerHz (proc.eco ? 12 : 30);
 }
 PurrVoiceEditor::~PurrVoiceEditor() { stopTimer(); tips.setLookAndFeel (nullptr); }
 void PurrVoiceEditor::resetZoom() { setSize (kDefaultW, (int) std::lround (kDefaultW * (double) L::H / L::W)); }
