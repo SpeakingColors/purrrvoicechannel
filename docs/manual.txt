@@ -10,6 +10,12 @@ Version 0.1 is the first plugin build (VST3 and a standalone app for Windows, ma
 - Linux, Flatpak DAW: flatpak install --user the .flatpak file from the linux folder, then rescan. Native DAW: put the Purrr Voice Channel.vst3 folder from the tarball into ~/.vst3.
 - Presets live in your user folder under Studio 87/Purrr Voice Channel/presets (About & Support shows the exact path). Everything works offline; the plugin makes no network calls.
 
+# About and updates
+- The About & Support window has two buttons for updates and the source code.
+- Open Studio 87 Gear Updater: opens Studio 87 Gear Updater to check this plugin for updates. Nothing is sent anywhere. If it is not installed, the GitHub page opens instead and a one-line note tells you so.
+- Open on GitHub: opens this plugin's home page on GitHub in your browser. Nothing is sent by the plugin.
+- Get Studio 87 Gear Updater from github.com/SpeakingColors/gearupdater/releases.
+
 # Under the hood
 - Preamp: gain 0 to +60 dB, pad, invert, low cut, impedance tone, tube voltage (normal or high).
 - Tubes: ten cat tubes on three real tube types (12AU7, 12AT7, 12AX7, new and aged), a Koren triode model with 4x oversampling and ADAA. The Gain knob drives the tube. Voicing, Colour and Variation shape how different the tubes sound.

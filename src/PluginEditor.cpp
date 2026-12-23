@@ -860,7 +860,14 @@ struct PurrVoiceEditor::Content : public Component
         c.head ("Your presets live in"); c.text (PurrVoiceProcessor::presetDir().getFullPathName());
         c.head ("Support"); c.text ("If it helps your music, a coffee on Ko-fi keeps new plugins coming.");
         c.button ("Support on Ko-fi", [] { URL ("https://ko-fi.com/studio87").launchInDefaultBrowser(); });
-        c.button ("Open Studio 87 Gear Updater", [gh] { if (! URL ("studio87://open?product=purrrvoicechannel").launchInDefaultBrowser()) gh(); });   // falls back to GitHub
+        c.text ("Open Studio 87 Gear Updater checks this plugin for updates. Nothing is sent anywhere. If it is not installed, the GitHub page opens instead. Open on GitHub opens this plugin's home page in your browser.");
+        const SafePointer<Content> sp (this);
+        c.button ("Open Studio 87 Gear Updater", [gh, sp]
+        {
+            if (URL ("studio87://open?product=purrrvoicechannel").launchInDefaultBrowser()) return;
+            gh();   // nothing handles studio87://: the GitHub page opens instead, and a one-line note says so
+            MessageManager::callAsync ([sp] { if (sp) sp->info ("Studio 87 Gear Updater", "Gear Updater not found, opened the GitHub page instead. Get Studio 87 Gear Updater from github.com/SpeakingColors/gearupdater/releases"); });
+        });
         c.button ("Open on GitHub", gh); c.button ("Close", {}, true); show();
     }
 

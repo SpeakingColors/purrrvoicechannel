@@ -84,6 +84,8 @@ for t in bullets("Under the hood"): story.append(Paragraph("&bull; " + esc(t), B
 for name in ("Settings", "About & Support"):
     txt = [l.strip() for l in T["dialogs"][name].splitlines()[1:] if l.strip() and l.strip() not in ("CLOSE",)]
     story.append(Paragraph(esc(name), H2)); story.append(Paragraph(esc(" / ".join(txt)), SM))
+story.append(Paragraph("About and updates", H2))
+for t in bullets("About and updates"): story.append(Paragraph("&bull; " + esc(t), B))
 def page(c, d):
     c.saveState(); c.setFillColor(BG); c.rect(0, 0, A4[0], A4[1], stroke=0, fill=1)
     c.setFillColor(TEAL); c.rect(0, A4[1] - 3 * mm, A4[0], 3 * mm, stroke=0, fill=1)
