@@ -36,7 +36,12 @@ struct Host : JUCEApplication, Timer
             say (peak > 0.05f, "sound passes while the window is open"); MemoryBlock st; plug->getStateInformation (st); say (st.getSize() > 100, "the project state is saved");
             win.reset(); say (plug->getActiveEditor() == nullptr, "the window closes"); plug->setStateInformation (st.getData(), (int) st.getSize()); say (open(), "it opens again after a project load"); stage = 1; t0 = Time::getMillisecondCounter();
         }
-        else if (stage == 1 && el > 700) { stopTimer(); win.reset(); plug->releaseResources(); plug.reset(); std::cout << (bad ? "HOST TEST FAILED" : "host test ok") << std::endl; setApplicationReturnValue (bad); quit(); }
+        else if (stage == 1 && el > 700) {
+            // close in steps, like a DAW: window, then plugin, then the app. JUCE's own host event loop on Linux can still have an event
+            // waiting for a window that closed in the same step, and would crash here, in the test host, not in the plugin.
+            stopTimer(); win.reset(); plug->releaseResources();
+            Timer::callAfterDelay (200, [this] { plug.reset(); Timer::callAfterDelay (200, [this] { std::cout << (bad ? "HOST TEST FAILED" : "host test ok") << std::endl; setApplicationReturnValue (bad); quit(); }); });
+        }
     }
     void shutdown() override { win.reset(); plug.reset(); }
     std::unique_ptr<Win> win; std::unique_ptr<AudioPluginInstance> plug; int bad = 0, stage = 0, keep = 2; uint32 t0 = 0; double ph = 0; float peak = 0;
