@@ -796,10 +796,10 @@ struct PurrVoiceEditor::Content : public Component
         m.showMenuAsync (PopupMenu::Options().withTargetComponent (hits[2]).withParentComponent (this), [this, v] (int r) { if (r > 0 && r <= (int) v.size()) load (v[(size_t) r - 1]); });
     }
     // ---- cards: drawn inside the plugin window, never a window of their own ----
-    Sheet& card (const String& title) { const int id = ++sheetId; sheet = std::make_unique<Sheet> (title, [this, id] { MessageManager::callAsync ([sp = SafePointer<Content> (this), id] { if (sp && sp->sheetId == id) { sp->sheet.reset(); sp->grabKeyboardFocus(); } }); }); return *sheet; }   // a card only closes itself, never the next one
+    Sheet& card (const String& title) { const int id = ++sheetId; const SafePointer<Content> sp (this); sheet = std::make_unique<Sheet> (title, [sp, id] { MessageManager::callAsync ([sp, id] { if (sp && sp->sheetId == id) { sp->sheet.reset(); sp->grabKeyboardFocus(); } }); }); return *sheet; }   // a card only closes itself, never the next one
     void show() { addAndMakeVisible (*sheet); sheet->setBounds (getLocalBounds()); sheet->build(); }
     void ask (const String& title, const String& msg, const String& def, std::function<void (String)> done)
-    { auto& c = card (title); c.text (msg); c.edit (def); c.button ("Cancel", {}); c.button ("OK", [this, done] { const String s = sheet->editText(); if (s.isNotEmpty()) MessageManager::callAsync ([done, s, sp = SafePointer<Content> (this)] { if (sp) done (s); }); }, true); show(); }
+    { const SafePointer<Content> sp (this); auto& c = card (title); c.text (msg); c.edit (def); c.button ("Cancel", {}); c.button ("OK", [this, sp, done] { const String s = sheet->editText(); if (s.isNotEmpty()) MessageManager::callAsync ([done, s, sp] { if (sp) done (s); }); }, true); show(); }
     void info (const String& title, const String& msg) { auto& c = card (title); c.text (msg); c.button ("Close", {}, true); show(); }
     void savePreset()
     {
