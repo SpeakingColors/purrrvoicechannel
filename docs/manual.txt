@@ -20,6 +20,7 @@ Version 0.1 is the first plugin build (VST3 and a standalone app for Windows, ma
 - Preamp: gain 0 to +60 dB, pad, invert, low cut, impedance tone, tube voltage (normal or high).
 - Tubes: ten cat tubes on three real tube types (12AU7, 12AT7, 12AX7, new and aged), a Koren triode model with 4x oversampling and ADAA. The Gain knob drives the tube. Voicing, Colour and Variation shape how different the tubes sound.
 - Level match (on by default) keeps the loudness steady while Colour, Voicing or the tube changes; the Gain knob stays a real gain.
+- Lift: OTT style upward compression with one knob, in three bands (below 120 Hz, middle, above 2.5 kHz). It turns up what is quiet compared with the rest of the sound: 20 to 40 % for detail and tail, more for the big pumped sound. It sits after the compressor and before the de-esser. Room noise comes up too, so use the gate with it.
 - Dynamics: expander or gate, compressor or limiter (release 0.1 ms to 3 s), de-esser, soft knee, sidechain high-pass, auto makeup, true-peak limiter.
 - EQ: 4 bands, plus or minus 15 dB, pre or post dynamics, per-band Q.
 - Checking: gain reduction history, VU and peak meters with a dB scale. Before and after with level match is in the mockup's preview rig only.

@@ -26,12 +26,12 @@ struct Params {           // same names and defaults as the engine's T object in
     double out = 0; bool byp = false; int tube = kTubeAx7; double dsthr = -32; bool dsw = false, dsl = false;
     double erat = 1.5, eatt = 2, ehys = 4; bool elook = false; double ekhp = 20, eklp = 20000, tvar = 50; bool tnoise = false, mono = false, lmt = true;
     bool hpon = false; double hpf = 80; int hps = 1; bool lpon = false; double lpf = 12000; int lps = 1;   // filters: slope index 0..4 = 6, 12, 24, 48, 96 dB/oct
-    double itrim = 0, makeup = 0; bool amk = false; double mix = 100, knee = 6, schp = 0, link = 100; bool arel = false;
+    double itrim = 0, makeup = 0; bool amk = false; double mix = 100, lift = 0, knee = 6, schp = 0, link = 100; bool arel = false;
     double erange = 60, erel = 40, ehold = 0; bool lim = true, match = false, delta = false;
 };
 
 struct Stats { double inL = 0, inR = 0, outL = 0, outR = 0, rms = 0, gr = 0, eg = 0, tubeK = 0, dgr = 0, gdb = -120, lgr = 0,
-               shIn = -120, shOut = -120, off = 0, liIn = -120, liOut = -120, mk = 0; int toggles = 0, gopen = 1, lat = 0; };
+               shIn = -120, shOut = -120, off = 0, liIn = -120, liOut = -120, mk = 0, lift[3]{}, lfp = -18; int toggles = 0, gopen = 1, lat = 0; };
 
 using Coef = std::array<double, 5>;
 
@@ -110,6 +110,8 @@ public:
         detR = std::exp(-1 / (0.0015 * sr)); lcCoef = std::exp(-2 * PI * 100 / sr); swA = 1 - std::exp(-1 / (0.004 * sr));
         bmA = 1 - std::exp(-1 / (0.008 * sr)); dkA = 1 - std::exp(-1 / (0.005 * sr)); smA = 1 - std::exp(-SUB / (0.007 * sr)); kA = 1 - std::exp(-SUB / (5.5 * sr));
         lrc = 1 - std::exp(-1 / (0.08 * sr)); sgK = 1 - std::exp(-1 / (0.05 * sr)); mqA = 1 - std::exp(-SUB / (0.25 * sr)); lmA = 1 - std::exp(-SUB / (0.08 * sr));
+        lcf[0] = rbj(1, 120, std::sqrt(0.5)); lcf[1] = rbj(0, 120, std::sqrt(0.5)); lcf[2] = rbj(1, 2500, std::sqrt(0.5)); lcf[3] = rbj(0, 2500, std::sqrt(0.5)); lcf[4] = { lcf[2][4], lcf[2][3], 1, lcf[2][3], lcf[2][4] };   // 4th order Linkwitz-Riley splits and the matching all-pass for the low band: with no lift the bands add up flat
+        lfPa = 1 - std::exp(-SUB / (0.1 * sr)); lfPr = 1 - std::exp(-SUB / (3 * sr)); lfXs = SUB / (0.02 * sr); { const double tm[3] = { 0.008, 0.003, 0.003 }, td[3] = { 0.004, 0.001, 0.0007 }, tu[3] = { 0.120, 0.080, 0.050 }; for (int b = 0; b < 3; b++) { lfM[b] = 1 - std::exp(-1 / (tm[b] * sr)); lfD[b] = 1 - std::exp(-SUB / (td[b] * sr)); lfU[b] = 1 - std::exp(-SUB / (tu[b] * sr)); } }
         xA = 1 - std::exp(-2 * PI * 5500 / osr); wHA = 1 - std::exp(-2 * PI * 250 / sr); wD1 = 2 * PI * 0.55 / sr; wD2 = 2 * PI * 0.71 / sr; wB1 = 0.009 * sr; wB2 = 0.0137 * sr; wDep = 0.0008 * sr;
         emA = 1 - std::pow(1 - 0.0015, 48000 / osr); ceR = std::pow(0.9997, 48000 / osr); dcR = std::pow(0.9995, 48000 / sr);
         for (int q = 1; q <= 3; q++) { double t = q / 4.0, sm = 0; for (int k = -3; k <= 4; k++) { double x = k - t, sn = std::fabs(x) < 1e-9 ? 1 : std::sin(PI * x) / (PI * x), w = 0.5 + 0.5 * std::cos(PI * x / 4.5); TPC[q - 1][k + 3] = sn * w; sm += sn * w; } for (int k = 0; k < 8; k++) TPC[q - 1][k] /= sm; }
@@ -124,7 +126,8 @@ public:
         for (auto& o : C) { o.u1.clear(); o.d1.clear(); o.u2.clear(); o.d2.clear(); o.xp = o.fp = o.lp = o.dcx = o.dcy = o.lc = o.sg = o.dv = o.dg = 0; o.em = o.ce = 0; o.x1 = o.x2 = o.x3 = 0; o.f1h = o.f1l = 0; std::memset(o.fz, 0, sizeof o.fz);
             std::memset(o.bz, 0, sizeof o.bz); std::memset(o.vz, 0, sizeof o.vz); std::memset(o.kz, 0, sizeof o.kz); std::memset(o.z, 0, sizeof o.z); std::memset(o.tz, 0, sizeof o.tz);
             std::memset(o.hz, 0, sizeof o.hz); std::memset(o.lki, 0, sizeof o.lki); std::memset(o.lko, 0, sizeof o.lko); std::memset(o.kin, 0, sizeof o.kin); std::memset(o.kout, 0, sizeof o.kout);
-            std::fill(std::begin(o.dl), std::end(o.dl), 0.0); std::fill(std::begin(o.gdl), std::end(o.gdl), 0.0); std::fill(std::begin(o.lb), std::end(o.lb), 0.0); o.dp = 0; o.lv = o.g1 = o.g2 = 0; }
+            std::fill(std::begin(o.dl), std::end(o.dl), 0.0); std::fill(std::begin(o.gdl), std::end(o.gdl), 0.0); std::fill(std::begin(o.lb), std::end(o.lb), 0.0); o.dp = 0; o.lv = o.g1 = o.g2 = 0; std::memset(o.lz, 0, sizeof o.lz); std::memset(o.lms, 0, sizeof o.lms); }
+        spos = 0; lfOn = false; lfX = lfX0 = lfX1 = 0; lfP = -18; lfPm = 0; for (int b = 0; b < 3; b++) { lfG[b] = 0; lf0[b] = lf1[b] = 1; }
         lm = lm0 = lm1 = 1; mAcI = mAcO = mSqI = mSqO = 0; dqH = 0; dqN = 0; dqT = 0;
         inited = false; lvE = 0; hold2 = 0; smMix = 1; smDsw = 0; smDsl = 0; gp = 0; eg = 0; gateOpen = true;
         std::fill(std::begin(rr), std::end(rr), 1.0); sumR = LN; Rprev = 1; sIn = sOut = off = 0; resetLoud(); lastTone = 9;
@@ -164,10 +167,11 @@ public:
     const Stats& process(const float* iL, const float* iR, float* oL, float* oR, int n) {
         double pkIL = 0, pkIR = 0, pkOL = 0, pkOR = 0, rms = 0, grMax = 0, egMax = 0, dgMax = 0; lgrMax = 0;
         const float* ii[2] = { iL, iR };
-        for (int s = 0; s < n; s += SUB) {
-            step(); int e = std::min(n, s + SUB);
+        for (int s = 0, e = 0; s < n; s = e) {   // control steps every 16 samples, also across buffers of any size
+            if (spos == 0) step();
+            e = std::min(n, s + SUB - spos); const int s00 = s - spos; spos = (spos + e - s) % SUB;
             for (int m = s; m < e; m++) {
-                den = -den; double ramp = (double)(m - s + 1) / SUB; double a0 = std::fabs((double)iL[m]), a1 = std::fabs((double)iR[m]); if (a0 > pkIL) pkIL = a0; if (a1 > pkIR) pkIR = a1;
+                den = -den; double ramp = (double)(m - s00 + 1) / SUB; double a0 = std::fabs((double)iL[m]), a1 = std::fabs((double)iR[m]); if (a0 > pkIL) pkIL = a0; if (a1 > pkIR) pkIR = a1;
                 sgn += ((T.ph ? -1 : 1) - sgn) * swA; lcm += ((T.lc ? 1 : 0) - lcm) * swA; fhm += ((T.hpon ? 1 : 0) - fhm) * swA; flm += ((T.lpon ? 1 : 0) - flm) * swA; eqm += ((T.eqbyp ? 0 : 1) - eqm) * swA;
                 double dkT = 1; if (T.eqPost != curPost) { dkT = 0; if (dk < 0.02) { curPost = T.eqPost; std::memset(C[0].z, 0, sizeof C[0].z); std::memset(C[1].z, 0, sizeof C[1].z); } }
                 if (slopeIx(T.hps) != curHs || slopeIx(T.lps) != curLs) { dkT = 0; if (dk < 0.02) { curHs = slopeIx(T.hps); curLs = slopeIx(T.lps); for (auto& o : C) { std::memset(o.fz, 0, sizeof o.fz); o.f1h = o.f1l = 0; } designFlt(); } }
@@ -229,6 +233,14 @@ public:
                     if (grk > grMax) { grMax = grk; }
                     yy[k] = ycomp;
                 }
+                // Lift: split in three, turn each band up, add. Switching it on or off is a 20 ms crossfade, because the split turns the phase around the two corners
+                if (lfOn) {
+                    using detail::bqs; const double gA = lf0[0] + (lf1[0] - lf0[0]) * ramp, gB = lf0[1] + (lf1[1] - lf0[1]) * ramp, gC = lf0[2] + (lf1[2] - lf0[2]) * ramp, gX = lfX0 + (lfX1 - lfX0) * ramp;
+                    for (int k = 0; k < 2; k++) {
+                        double *z = C[k].lz, *ms = C[k].lms; const double vL = yy[k], pL = bqs(lcf[4], z + 4, bqs(lcf[0], z + 2, bqs(lcf[0], z, vL))), rL = bqs(lcf[1], z + 8, bqs(lcf[1], z + 6, vL)), mL = bqs(lcf[2], z + 12, bqs(lcf[2], z + 10, rL)), qL = bqs(lcf[3], z + 16, bqs(lcf[3], z + 14, rL));
+                        ms[0] += (pL * pL - ms[0]) * lfM[0]; ms[1] += (mL * mL - ms[1]) * lfM[1]; ms[2] += (qL * qL - ms[2]) * lfM[2]; yy[k] = vL + gX * (pL * gA + mL * gB + qL * gC - vL);
+                    }
+                }
                 // de-esser
                 double bd0 = detail::bqs(bpc, C[0].bz, yy[0]), bd1 = detail::bqs(bpc, C[1].bz, yy[1]), ab0 = std::fabs(bd0), ab1 = std::fabs(bd1);
                 C[0].dv = ab0 > C[0].dv ? ab0 : C[0].dv * dvR; C[1].dv = ab1 > C[1].dv ? ab1 : C[1].dv * dvR;
@@ -272,6 +284,8 @@ public:
         }
         st.inL = pkIL; st.inR = pkIR; st.outL = pkOL; st.outR = pkOR; st.rms = std::sqrt(rms / (2.0 * std::max(1, n))); st.gr = T.byp ? 0 : grMax; st.eg = T.byp ? 0 : egMax;
         st.tubeK = tubeK; st.toggles = toggles; st.dgr = dgMax; st.gdb = ldbLast; st.gopen = gateOpen ? 1 : 0; st.lgr = lgrMax > 0 ? -20 * std::log10(1 - lgrMax) : 0;
+        for (int b = 0; b < 3; b++) st.lift[b] = T.byp ? 0 : c[LFT] * lfG[b];
+        st.lfp = lfP;
         st.lat = latencyNow(); st.mk = c[MKDB] + c[AMKM] * autoMk(); st.liIn = integ(cI, sI); st.liOut = integ(cO, sO);
         return st;
     }
@@ -280,10 +294,12 @@ public:
 private:
     static constexpr double PI = 3.14159265358979323846, CEIL = 0.87096358995608;
     enum Key { GDB, ODB, IMZ, LG, LF, LQ, M1G, M1F, M1Q, M2G, M2F, M2Q, HG, HF, HQ, THR, RATIO, LATT, LREL, DS, LDSF, DSTHR, DSL, DSW, COL, VM, CC, GT2, FC,
-               VLS, VHS, VLM, VPR, VAIR, VEX, VWD, LHPF, LLPF, ITDB, MKDB, MIX, KNEE, LSCH, LINK, ETHR, ERNG, ERAT, EHYS, LEREL, LEATT, LKH, LKL, CLK, EONM, TN, AMKM, HPM, ARM, GMDB, TRM, LMM, NKEYS };
+               VLS, VHS, VLM, VPR, VAIR, VEX, VWD, LHPF, LLPF, ITDB, MKDB, MIX, KNEE, LSCH, LINK, ETHR, ERNG, ERAT, EHYS, LEREL, LEATT, LKH, LKL, CLK, EONM, TN, AMKM, HPM, ARM, GMDB, TRM, LMM, LFT, NKEYS };
     struct Ch { detail::Ring u1, d1, u2, d2; double xp = 0, fp = 0, lp = 0, dcx = 0, dcy = 0, lc = 0, sg = 0, dv = 0, dg = 0, lv = 0, g1 = 0, g2 = 0, em = 0, ce = 0, x1 = 0, x2 = 0, x3 = 0, f1h = 0, f1l = 0; double fz[32]{};
-        double vz[10]{}, bz[2]{}, kz[4]{}, z[8]{}, tz[4]{}, hz[2]{}, lki[4]{}, lko[4]{}, kin[4]{}, kout[4]{}; double dl[1024]{}, gdl[1024]{}, lb[1024]{}; int dp = 0; };
+        double vz[10]{}, bz[2]{}, kz[4]{}, z[8]{}, tz[4]{}, hz[2]{}, lki[4]{}, lko[4]{}, kin[4]{}, kout[4]{}; double dl[1024]{}, gdl[1024]{}, lb[1024]{}, lz[18]{}, lms[3]{}; int dp = 0; };
 
+    // Lift, OTT style upward compression: dB of gain for a band at level L (dB, RMS). 3:1 below the band's share of the program level, at most 18 dB, fading out from -58 to -74 dB
+    double liftOf(int b, double L) const { const double LTH[3] = { -2, 0, 3 }; double o = lfP + LTH[b] - L, v = o > 4 ? o : o > -4 ? (o + 4) * (o + 4) / 16 : 0; return std::min(18.0, 0.75 * v) * std::max(0.0, std::min(1.0, (L + 74) / 16)); }
     static double lin(double d) { return std::pow(10.0, d / 20); }
     static void lk(const detail::Table& tb, double x, double& LF, double& LFF) { using namespace detail; double t = (x + XM) * IH;
         if (t <= 0) { LF = tb.f[0]; LFF = tb.F[0] + (x + XM) * tb.f[0]; return; } if (t >= NT) { LF = tb.f[NT]; LFF = tb.F[NT] + (x - XM) * tb.f[NT]; return; }
@@ -339,7 +355,7 @@ private:
         double nzL = std::min(-50.0, -90 + 5 * (5 - sp.nz) * (1 + T.tvar / 100));
         double t[NKEYS];
         double trm = 1.5 * tubeK + std::max(-8.0, std::min(8.0, sp.gt * ex * vm));
-        t[GDB] = 0.6 * T.gpos - (T.pad ? 20 : 0) + trm; t[TRM] = trm; t[LMM] = T.lmt ? 1 : 0; t[ODB] = T.out <= -59.5 ? -120 : T.out; t[IMZ] = tz;
+        t[GDB] = 0.6 * T.gpos - (T.pad ? 20 : 0) + trm; t[TRM] = trm; t[LMM] = T.lmt ? 1 : 0; t[LFT] = T.lift / 100; t[ODB] = T.out <= -59.5 ? -120 : T.out; t[IMZ] = tz;
         t[LG] = T.lg; t[LF] = T.lf; t[LQ] = std::log(T.lq); t[M1G] = T.m1g; t[M1F] = T.m1f; t[M1Q] = std::log(T.m1q); t[M2G] = T.m2g; t[M2F] = T.m2f; t[M2Q] = std::log(T.m2q);
         t[HG] = T.hg; t[HF] = T.hf; t[HQ] = std::log(T.hq); t[THR] = T.thr; t[RATIO] = T.ratio; t[LATT] = std::log(T.att); t[LREL] = std::log(T.rel); t[DS] = T.ds / 100; t[LDSF] = std::log(T.dsf);
         t[DSTHR] = T.dsthr; t[DSL] = T.dsl ? 1 : 0; t[DSW] = T.dsw ? 1 : 0; t[COL] = colk; t[VM] = vm; t[CC] = 0.7 * colk * colk + 0.1 * colk; t[GT2] = std::max(0.0, std::min(1.0, (colk - 0.4) / 0.6));
@@ -365,6 +381,14 @@ private:
         mSqI += (mAcI / SUB - mSqI) * mqA; mSqO += (mAcO / SUB - mSqO) * mqA; mAcI = 0; mAcO = 0;
         if (mSqI > 1e-7) { double lmT = std::max(0.125, std::min(2.0, std::sqrt((mSqI + 1e-12) / (mSqO + 1e-12)) * lin(-c[TRM]))); lm += (lmT - lm) * lmA; }
         lm0 = lm1; lm1 = 1 + c[LMM] * (lm - 1);
+        // Lift: the reference is the program level (quick up, slow down, held in pauses). Per band: level (mean square, the louder channel), gain while the band is quieter than its share of the reference, minus what the expander or gate takes off
+        if (T.lift > 0 || c[LFT] > 0.0005) {
+            if (!lfOn) { lfOn = true; lfP = -18; lfPm = 0; for (auto& o : C) { std::memset(o.lz, 0, sizeof o.lz); std::memset(o.lms, 0, sizeof o.lms); } }
+            lfPm += (std::max(C[0].lms[0] + C[0].lms[1] + C[0].lms[2], C[1].lms[0] + C[1].lms[1] + C[1].lms[2]) - lfPm) * lfPa; const double pd = 10 * std::log10(lfPm + 1e-12); if (pd > -56) lfP += (std::max(-45.0, std::min(-6.0, pd)) - lfP) * (pd > lfP ? lfPa : lfPr);
+            for (int b = 0; b < 3; b++) { double tL = std::max(0.0, liftOf(b, 10 * std::log10(std::max(C[0].lms[b], C[1].lms[b]) + 1e-12)) - eg); lfG[b] += (tL - lfG[b]) * (tL < lfG[b] ? lfD[b] : lfU[b]); lf0[b] = lf1[b]; lf1[b] = lin(c[LFT] * (lfG[b] - 3)); }
+            lfX = std::min(1.0, lfX + lfXs);
+        } else if (lfOn) { for (int b = 0; b < 3; b++) { lf0[b] = lf1[b]; lf1[b] = 1; lfG[b] = 0; } lfX = std::max(0.0, lfX - lfXs); if (lfX == 0 && lfX1 == 0) lfOn = false; }
+        lfX0 = lfX1; lfX1 = lfX * lfX * (3 - 2 * lfX);
         if (c[LHPF] != lastF[0] || c[LLPF] != lastF[1] || fltDirty) designFlt();
         if (eqMoved) { eqc[0] = design(1, c[LF], c[LG], std::exp(c[LQ]), sr); eqc[1] = design(0, c[M1F], c[M1G], std::exp(c[M1Q]), sr); eqc[2] = design(0, c[M2F], c[M2G], std::exp(c[M2Q]), sr); eqc[3] = design(2, c[HF], c[HG], std::exp(c[HQ]), sr); }
         if (c[IMZ] != lastTone) { tc2[0] = design(2, 3500, 3 * c[IMZ], 0.6, sr); tc2[1] = design(0, 220, -1.5 * c[IMZ], 0.5, sr); lastTone = c[IMZ]; }
@@ -405,6 +429,7 @@ private:
     Coef hc[8]{}, lc2[8]{}; int nH = 1, nL = 1, curHs = 1, curLs = 1; double h1a = 0, l1a = 0, lastF[2]{ 0, 0 }, fhm = 0, flm = 0; bool fltDirty = true;
     static constexpr double TWO_PI = 6.283185307179586, XG = 1.5;
     double xA = 0, wBuf[4096]{}, wLp = 0, wPh1 = 0, wPh2 = 1.3, wHA = 0, wD1 = 0, wD2 = 0, wB1 = 0, wB2 = 0, wDep = 0; int wP = 0;
+    int spos = 0; bool lfOn = false; double lfG[3]{}, lf0[3]{ 1, 1, 1 }, lf1[3]{ 1, 1, 1 }, lfP = -18, lfPm = 0, lfPa = 0, lfPr = 0, lfX = 0, lfX0 = 0, lfX1 = 0, lfXs = 0, lfM[3]{}, lfD[3]{}, lfU[3]{}; Coef lcf[5]{};   // Lift
     double lm = 1, lm0 = 1, lm1 = 1, mAcI = 0, mAcO = 0, mSqI = 0, mSqO = 0, mqA = 0, lmA = 0;   // level match
     int dqH = 0, dqN = 0; uint32_t dqT = 0; double dqV[1024]{}; uint32_t dqS[1024]{};   // sliding minimum of the limiter gain
     double smMix = 1, smDsw = 0, smDsl = 0, x[2]{}, x0[2]{}, yy[2]{}, oy[2]{};

@@ -15,7 +15,7 @@ function signal(sr) { const n = Math.round(3 * sr), L = new Float32Array(n), R =
     L[i] = (v + hiss) * gate * loud; R[i] = (0.9 * v + hiss * 0.8) * gate * loud; } return [L, R]; }
 const base = { gpos: 20, pad: 0, imp: 1200, ph: 0, lc: 0, tvolt: 0, tcol: 50, tvoice: 100, tvar: 30, tnoise: 0, tube: 4, eqpos: 0, eqbyp: 0,
   lg: 0, lf: 150, lq: 0.7, m1g: 0, m1f: 400, m1q: 0.9, m2g: 0, m2f: 3500, m2q: 0.9, hg: 0, hf: 15000, hq: 0.7, thr: -20, ratio: 1, att: 10, rel: 400, arel: 0,
-  itrim: 0, makeup: 0, amk: 0, knee: 6, schp: 80, mix: 100, link: 100, lim: 1, ds: 0, dsf: 6000, dsthr: -32, dsw: 0, dsl: 0, eon: 0, emode: 0, ethr: -80,
+  itrim: 0, makeup: 0, amk: 0, knee: 6, schp: 80, mix: 100, lift: 0, link: 100, lim: 1, ds: 0, dsf: 6000, dsthr: -32, dsw: 0, dsl: 0, eon: 0, emode: 0, ethr: -80,
   erat: 1.5, erange: 60, eatt: 1, ehold: 0, erel: 40, ehys: 4, elook: 0, ekhp: 80, eklp: 20000, out: 0, byp: 0, match: 0, delta: 0, lmt: 1, mono: 0, hpon: 0, hpf: 80, hps: 1, lpon: 0, lpf: 12000, lps: 1 };
 const cases = [
   ["defaults", {}],
@@ -27,6 +27,8 @@ const cases = [
   ["Kit Cat, out -6, mix 50", { tube: 0, out: -6, mix: 50, ratio: 3 }],
   ["voicing 200 (air, sparkle, width)", { tvoice: 200, gpos: 35 }],
   ["level match off, voicing 300, colour 100", { lmt: 0, tvoice: 300, tcol: 100, gpos: 30 }],
+  ["lift 100", { lift: 100 }],
+  ["lift 60, gate, comp, voicing 200", { lift: 60, eon: 1, emode: 1, ethr: -30, ratio: 4, thr: -28, tvoice: 200 }],
   ["voicing 300, mono output", { tvoice: 300, mono: 1 }],
   ["high-pass 120 Hz 48 dB + low-pass 8 kHz 96 dB", { hpon: 1, hpf: 120, hps: 3, lpon: 1, lpf: 8000, lps: 4 }],
   ["high-pass 300 Hz 6 dB + low-pass 3 kHz 12 dB", { hpon: 1, hpf: 300, hps: 0, lpon: 1, lpf: 3000, lps: 1 }],

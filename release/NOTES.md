@@ -2,16 +2,13 @@
 
 One zip: Windows installer (.exe), macOS installer (.pkg, not notarized), Linux Flatpak extension and plain .vst3, the PDF manual, INSTALL.txt and SHA-256 sums. Everything works offline; the plugin collects nothing and makes no network calls.
 
-**New in v0.1.4**
-- **Level match** (new light in the Preamp, on by default): Colour, Voicing and tube changes no longer just get louder, so you hear the tone. The Gain knob is still a real gain.
-- **Everything opens inside the plugin window:** Guide, Settings, About, preset names, menus and info bubbles are drawn in the plugin itself, so a DAW cannot hide them behind its own windows.
-- **Three colour looks** in Settings: PurrOne (default), Neon Navy, Purple Soda Pop. Plus eco mode and window size. These settings are shared by every instance.
-- **15 factory presets**, set again for the new Colour, Voicing and filters, with levels evened out. New: Airy Vocal, Phone Call, Acid 303, Supersaw Lead, Drum Bus.
-- **Cleaner highs:** the weak low tone on very high notes is gone at normal settings (from -54 dB to -99 dB on a 12 kHz tone).
-- **Faster knobs:** a move is 90 % done in about 6 to 22 ms (it was 9 to 54 ms).
-- **Fixed:** Release really reaches 3 s (it stopped at 1 s unless HW range was on); the HW range switch changes the Release scale; the gate dot in the Dynamics view sits where the gate really works; a new instance starts with Colour at 0 like the Init preset; small minus signs on the panel are visible.
-- The cat head sits in a studio microphone, in the window and in the icon.
+**New in v0.1.5**
+- **Lift** (new knob in Dynamics, off by default): OTT style. It turns up what is quiet compared with the rest of the sound, in three bands. 20 to 40 % adds detail and tail, more gives the big pumped sound. It follows your sound's own level, and is trimmed so it is not just louder.
+- The Dynamics view shows how much each band is lifted, in dB.
+- Two new presets: Acid 303, OTT lift and Supersaw, OTT lift (17 in total).
+- **Fixed:** the sound changed a little with the DAW's buffer size, most with small or uneven buffers. It is now the same at every size.
+- **Fixed:** the curve in the Dynamics view shows the expander or gate at the right level when Gain is up.
 
-Projects saved with v0.1.3 or older open with Level match on, so a heavy Colour or Voicing setting can come out quieter than before. Turn the light off to get the old level.
+Good to know: Lift also brings up room noise. Use the gate with it, or turn it down.
 
 Known: on pure tones of 12 kHz and up, extreme settings (Colour 100 with Gain above 40 dB) still add weak extra tones.

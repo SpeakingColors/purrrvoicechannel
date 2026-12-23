@@ -17,6 +17,7 @@ Version 0.1, first plugin build. The window is the approved mockup (the faceplat
 - **Preamp:** gain 0 to +60 dB, pad, invert, low cut, impedance tone, tube voltage (normal or high).
 - **Tubes:** ten cat tubes on three real tube types (12AU7, 12AT7, 12AX7, new and aged), a Koren triode model with 4x oversampling and ADAA. The Gain knob drives the tube. Voicing, Colour and Variation knobs shape how different the tubes sound.
 - **Level match:** Colour, Voicing and tube changes keep the same loudness, so you compare tone and not volume (can be switched off).
+- **Lift:** one-knob OTT style upward compression in three bands, with a meter per band.
 - **Dynamics:** expander or gate, compressor or limiter (release 0.1 ms to 3 s), de-esser, soft knee, sidechain high-pass, auto makeup, true-peak limiter.
 - **EQ:** 4 bands, plus or minus 15 dB, pre or post dynamics, per-band Q.
 - **Filters:** high-pass and low-pass with a frequency knob and a slope button, 6 to 96 dB per octave.

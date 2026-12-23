@@ -300,11 +300,14 @@ public:
     // The gate threshold is a level at the plugin input; the axis of the Dynamics view is the level after Gain and input trim.
     float gateX (float v) const { return v + totalGain() + f ("itrim"); }
     float gateDot() const { return jlimit (-70.0f, 0.0f, gateX (f ("ethr"))); }
+    // Lift for a steady tone of this peak level in the middle band, the same curve as the engine
+    float liftAt (float p) const { const float L = p - 3, o = (playing() ? proc.live.liftP.load() : -18.0f) - L, v = o > 4 ? o : o > -4 ? (o + 4) * (o + 4) / 16 : 0; return f ("lift") / 100 * jmin (18.0f, 0.75f * v) * jlimit (0.0f, 1.0f, (L + 74) / 16); }
     float transfer (float inp) const
     {
         float out = inp; const float ratio = f ("ratio"), thr = f ("thr"), ethr = f ("ethr");
         if (ratio > 1.05f) { const float o = inp - thr, W = 6, half = W / 2, sl = 1 - 1 / ratio; if (o > half) out = inp - o * sl; else if (o > -half) out = inp - sl * (o + half) * (o + half) / (2 * W); out += b ("amk") ? proc.live.mk.load() : f ("makeup"); }
-        if (ethr > -79.5f) { if (b ("emode")) { if (inp < ethr) out -= f ("erange"); } else if (inp < ethr) out -= jmin (f ("erange"), (ethr - inp) * 0.5f); }
+        const float gx = gateX (ethr), cut = ethr > -79.5f && inp < gx ? (b ("emode") ? f ("erange") : jmin (f ("erange"), (gx - inp) * 0.5f)) : 0.0f, amt = f ("lift") / 100;
+        out -= cut; if (amt > 0) out += jmax (0.0f, liftAt (out) - amt * cut) - 3 * amt;
         return out;
     }
     Point<float> dyxy (float in, float out, float& s, float& ox) const
@@ -330,8 +333,22 @@ public:
         else { dot (th, 8, col::inkDim, 0.55f); text (g, "compressor off (ratio fully left)", th.x + 12, th.y - 8, col::inkDim, Justification::left, 11.5f); }
         if (f ("ethr") > -79.5f) { dot (ex, 8, col::cM); text (g, String (b ("emode") ? "gate " : "expander ") + String (f ("ethr"), 1), ex.x + 12, ex.y - 8, col::cM, Justification::left, 11.5f); }
         else { dot (ex, 8, col::inkDim, 0.55f); text (g, "expander / gate off", ex.x + 12, ex.y - 8, col::inkDim, Justification::left, 11.5f); }
-        if (playing()) { const float li = jlimit (-70.0f, 0.0f, proc.live.lvIn.load() + totalGain() + f ("itrim")), lo = jlimit (-70.0f, 0.0f, li - proc.live.gr.load() - proc.live.eg.load());
+        if (playing()) { const float li = jlimit (-70.0f, 0.0f, proc.live.lvIn.load() + totalGain() + f ("itrim")), lo = jlimit (-70.0f, 0.0f, li - proc.live.gr.load() - proc.live.eg.load() + proc.live.lift[1].load() - 0.03f * f ("lift"));
             const auto lp = dyxy (li, lo, s, ox); g.setColour (col::ink); g.fillEllipse (lp.x - 5, lp.y - 5, 10, 10); }
+        // Lift meters: how much each band is turned up now
+        const float lx = ox + s + 240, lt = h - 34 - s + 16, lb = h - 34; const bool on = f ("lift") > 0.5f;
+        if (lx + 150 < (float) getWidth())
+        {
+            text (g, on ? "LIFT " + String (roundToInt (f ("lift"))) + " %, dB up per band" : String ("lift off"), lx, h - 34 - s + 2, on ? col::cL : col::inkDim, Justification::left, 11.5f);
+            for (int i = 0; i <= 18; i += 6) { const float y = lb - (float) i / 18 * (lb - lt); g.setColour (col::grid); g.drawLine (lx, y, lx + 132, y); text (g, i ? "+" + String (i) : String ("0"), lx - 6, y + 3, col::inkDim, Justification::right, 10.5f); }
+            const char* nm[3] = { "low", "mid", "high" };
+            for (int k = 0; k < 3; ++k)
+            {
+                const float v = on && playing() ? proc.live.lift[k].load() : 0.0f, bx = lx + 6 + (float) k * 44, bh = jlimit (0.0f, 1.0f, v / 18) * (lb - lt);
+                g.setColour (col::panel2); g.fillRect (bx, lt, 30.0f, lb - lt); g.setColour (col::cL); g.fillRect (bx, lb - bh, 30.0f, bh);
+                text (g, nm[k], bx + 15, h - 20, on ? col::cL : col::inkDim, Justification::horizontallyCentred, 11.5f); if (on) text (g, "+" + String (v, 1), bx + 15, h - 6, col::cAcc, Justification::horizontallyCentred, 10.5f);
+            }
+        }
         if (f ("ds") > 1) text (g, "de-esser " + String (roundToInt (f ("ds"))) + " % at " + pvc::fmtHz (f ("dsf")), ox + 6, 16, col::cR, Justification::left, 11.5f);
     }
 
@@ -415,7 +432,7 @@ public:
         const B eqb { "EQ", eqOff ? "bypassed" : "4 band", ! eqOff, 1 };
         if (pre) bs.push_back (eqb);
         bs.push_back ({ "Exp / gate", f ("ethr") > -79.5f ? (b ("emode") ? "gate" : "1:1.5") : "off", f ("ethr") > -79.5f, 0 });
-        bs.push_back ({ "Comp + de-ess", f ("ratio") > 1.05f ? String (f ("ratio"), 1) + ":1" + (f ("ds") > 1 ? ", de-ess" : "") : (f ("ds") > 1 ? "de-ess" : "off"), f ("ratio") > 1.05f || f ("ds") > 1, 0 });
+        StringArray on; if (f ("ratio") > 1.05f) on.add (String (f ("ratio"), 1) + ":1"); if (f ("lift") > 0.5f) on.add ("lift " + String (roundToInt (f ("lift"))) + " %"); if (f ("ds") > 1) on.add ("de-ess"); bs.push_back ({ "Comp, Lift, de-ess", on.isEmpty() ? String ("off") : on.joinIntoString (", "), ! on.isEmpty(), 0 });
         if (! pre) bs.push_back (eqb);
         bs.push_back ({ "Output", pvc::formatValue ("out", f ("out")), true, 0 }); bs.push_back ({ "TP limiter", b ("lim") ? "-1.2 dBFS" : "off", b ("lim"), 2 });
         const float w = (float) getWidth(), h = (float) getHeight(), n = (float) bs.size(), gap = 26, bw = (w - 60 - gap * (n - 1)) / n, y = h / 2 - 50;
@@ -835,10 +852,11 @@ struct PurrVoiceEditor::Content : public Component
     void guide()
     {
         auto& c = card ("Quick guide");
-        c.head ("Signal path"); c.text ("Input, preamp (gain, tube, low cut, invert), high pass and low pass, the EQ (if set to pre), the expander or gate, the compressor with de-esser, the EQ (if set to post) and the output level.");
+        c.head ("Signal path"); c.text ("Input, preamp (gain, tube, low cut, invert), high pass and low pass, the EQ (if set to pre), the expander or gate, the compressor, Lift, the de-esser, the EQ (if set to post) and the output level.");
         c.head ("Start here"); c.text ("Pick a preset, raise Gain to push the tube, then shape it: Voicing is the tube's own tone (above 100 % also air, sparkle and width), Colour goes from warm to nasty, Variation sets how different the tubes are. Level match keeps the loudness steady, so you compare tone and not volume.");
         c.head ("Views"); c.text ("EQ: drag the four dots, wheel for Q. Dynamics: drag the threshold, the ratio end and the expander or gate dot. Tube, GR history, Signal flow and Recall notes show the rest. Keys 1 to 6 switch the view, B toggles Power.");
         c.head ("Expander and gate"); c.text ("They only turn the sound down while it is quieter than the threshold. Raise the threshold until the Exp./gate light and the GR numbers move.");
+        c.head ("Lift"); c.text ("OTT style: turns up whatever is quiet compared with the rest of the sound, in three bands. 20 to 40 % adds detail and tail, more gives the big pumped sound. The Dynamics view shows how much each band goes up.");
         c.head ("Knobs and window"); c.text ("Drag up or down (Shift is fine), wheel, arrow keys, double-click resets. Drag any edge or corner of the window; double-click a wood side for 100 %.");
         c.button ("Close", {}, true); show();
     }

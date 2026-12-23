@@ -478,6 +478,25 @@
    "n": 27
   },
   {
+   "label": "Lift",
+   "tip": "OTT style lift: brings up what is quiet compared with the rest of the sound, in three bands (below 120 Hz, middle, above 2.5 kHz), and leaves the loud parts alone. A little adds detail and tail, a lot gives the big, bright, pumped sound. It follows the level of your sound, so it works at any gain. Trimmed so it is not just louder. Hiss below about -60 dB is left alone; louder room noise does come up, so use the gate with it. It never undoes the gate. 0 = off. Plugin extra. Double-click resets.",
+   "kind": "knob",
+   "cls": "kw",
+   "section": "sDyn",
+   "id": "",
+   "r": [
+    776.0995483398438,
+    836.694580078125,
+    60.64727783203125,
+    62.6036376953125
+   ],
+   "def": "OFF",
+   "min": "OFF",
+   "max": "100 %",
+   "panel": "sDyn",
+   "n": 28
+  },
+  {
    "label": "Range",
    "tip": "Plugin extra. The most the gain is reduced: how deep the gate closes (the floor), 0 to -80 dB. Also limits the expander. Double-click resets.",
    "kind": "knob",
@@ -494,7 +513,7 @@
    "min": "-0 dB",
    "max": "-80 dB",
    "panel": "sDyn",
-   "n": 28
+   "n": 29
   },
   {
    "label": "Release",
@@ -513,7 +532,7 @@
    "min": "0.1 ms",
    "max": "2.00 s",
    "panel": "sDyn",
-   "n": 29
+   "n": 30
   },
   {
    "label": "EQ position",
@@ -529,7 +548,7 @@
     36.7276611328125
    ],
    "panel": "sEq",
-   "n": 30
+   "n": 31
   },
   {
    "label": "EQ bypass",
@@ -545,7 +564,7 @@
     36.7276611328125
    ],
    "panel": "sEq",
-   "n": 31
+   "n": 32
   },
   {
    "label": "Mid-1 Hz",
@@ -564,7 +583,7 @@
    "min": "100 Hz",
    "max": "3.00 kHz",
    "panel": "sEq",
-   "n": 32
+   "n": 33
   },
   {
    "label": "Mid-2 Hz",
@@ -583,7 +602,7 @@
    "min": "500 Hz",
    "max": "15.0 kHz",
    "panel": "sEq",
-   "n": 33
+   "n": 34
   },
   {
    "label": "Low frequency",
@@ -599,7 +618,7 @@
     36.7276611328125
    ],
    "panel": "sEq",
-   "n": 34
+   "n": 35
   },
   {
    "label": "High frequency",
@@ -615,7 +634,7 @@
     36.7276611328125
    ],
    "panel": "sEq",
-   "n": 35
+   "n": 36
   },
   {
    "label": "Low",
@@ -634,7 +653,7 @@
    "min": "-15.0 dB",
    "max": "+15.0 dB",
    "panel": "sEq",
-   "n": 36
+   "n": 37
   },
   {
    "label": "Mid-1",
@@ -653,7 +672,7 @@
    "min": "-15.0 dB",
    "max": "+15.0 dB",
    "panel": "sEq",
-   "n": 37
+   "n": 38
   },
   {
    "label": "Mid-2",
@@ -672,7 +691,7 @@
    "min": "-15.0 dB",
    "max": "+15.0 dB",
    "panel": "sEq",
-   "n": 38
+   "n": 39
   },
   {
    "label": "High",
@@ -691,7 +710,7 @@
    "min": "-15.0 dB",
    "max": "+15.0 dB",
    "panel": "sEq",
-   "n": 39
+   "n": 40
   },
   {
    "label": "Low slope",
@@ -710,7 +729,7 @@
    "min": "Q 0.30",
    "max": "Q 2.00",
    "panel": "sEq",
-   "n": 40
+   "n": 41
   },
   {
    "label": "Mid-1 Q",
@@ -729,7 +748,7 @@
    "min": "Q 0.30",
    "max": "Q 5.00",
    "panel": "sEq",
-   "n": 41
+   "n": 42
   },
   {
    "label": "Mid-2 Q",
@@ -748,7 +767,7 @@
    "min": "Q 0.30",
    "max": "Q 5.00",
    "panel": "sEq",
-   "n": 42
+   "n": 43
   },
   {
    "label": "High slope",
@@ -767,7 +786,7 @@
    "min": "Q 0.30",
    "max": "Q 2.00",
    "panel": "sEq",
-   "n": 43
+   "n": 44
   },
   {
    "label": "Output level",
@@ -786,7 +805,7 @@
    "min": "-inf",
    "max": "+20.0 dB",
    "panel": "sOut",
-   "n": 44
+   "n": 45
   },
   {
    "label": "Power",
@@ -802,7 +821,7 @@
     23.476318359375
    ],
    "panel": "sOut",
-   "n": 45
+   "n": 46
   },
   {
    "label": "High pass",
@@ -818,7 +837,7 @@
     27.1597900390625
    ],
    "panel": "sOut",
-   "n": 46
+   "n": 47
   },
   {
    "label": "Freq",
@@ -837,7 +856,7 @@
    "min": "20 Hz",
    "max": "1.00 kHz",
    "panel": "sOut",
-   "n": 47
+   "n": 48
   },
   {
    "label": "High pass slope",
@@ -853,7 +872,7 @@
     21.52001953125
    ],
    "panel": "sOut",
-   "n": 48
+   "n": 49
   },
   {
    "label": "Low pass",
@@ -869,7 +888,7 @@
     27.1597900390625
    ],
    "panel": "sOut",
-   "n": 49
+   "n": 50
   },
   {
    "label": "Freq",
@@ -888,7 +907,7 @@
    "min": "1.00 kHz",
    "max": "20.0 kHz",
    "panel": "sOut",
-   "n": 50
+   "n": 51
   },
   {
    "label": "Low pass slope",
@@ -904,7 +923,7 @@
     21.52001953125
    ],
    "panel": "sOut",
-   "n": 51
+   "n": 52
   },
   {
    "label": "",
@@ -920,7 +939,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 52
+   "n": 53
   },
   {
    "label": "Init",
@@ -936,7 +955,7 @@
     33.2581787109375
    ],
    "panel": "header",
-   "n": 53
+   "n": 54
   },
   {
    "label": "",
@@ -952,7 +971,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 54
+   "n": 55
   },
   {
    "label": "Save",
@@ -968,7 +987,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 55
+   "n": 56
   },
   {
    "label": "",
@@ -984,7 +1003,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 56
+   "n": 57
   },
   {
    "label": "Guide",
@@ -1000,7 +1019,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 57
+   "n": 58
   },
   {
    "label": "Settings",
@@ -1016,7 +1035,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 58
+   "n": 59
   },
   {
    "label": "About & Support",
@@ -1032,7 +1051,7 @@
     31.30181884765625
    ],
    "panel": "header",
-   "n": 59
+   "n": 60
   },
   {
    "label": "EQ",
@@ -1048,7 +1067,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 60
+   "n": 61
   },
   {
    "label": "Dynamics",
@@ -1064,7 +1083,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 61
+   "n": 62
   },
   {
    "label": "Tube",
@@ -1080,7 +1099,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 62
+   "n": 63
   },
   {
    "label": "GR history",
@@ -1096,7 +1115,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 63
+   "n": 64
   },
   {
    "label": "Signal flow",
@@ -1112,7 +1131,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 64
+   "n": 65
   },
   {
    "label": "Recall notes",
@@ -1128,7 +1147,7 @@
     33.25818634033203
    ],
    "panel": "views",
-   "n": 65
+   "n": 66
   },
   {
    "label": "Test signal",
@@ -1154,7 +1173,7 @@
     "Your file"
    ],
    "panel": "rig",
-   "n": 66
+   "n": 67
   },
   {
    "label": "Play",
@@ -1170,7 +1189,7 @@
     29
    ],
    "panel": "rig",
-   "n": 67
+   "n": 68
   },
   {
    "label": "Load file",
@@ -1186,7 +1205,7 @@
     28
    ],
    "panel": "rig",
-   "n": 68
+   "n": 69
   },
   {
    "label": "Input trim",
@@ -1205,7 +1224,7 @@
    "min": "-24.0 dB",
    "max": "+12.0 dB",
    "panel": "rig",
-   "n": 69
+   "n": 70
   },
   {
    "label": "Before / After",
@@ -1221,7 +1240,7 @@
     26
    ],
    "panel": "rig",
-   "n": 70
+   "n": 71
   },
   {
    "label": "Match level",
@@ -1237,7 +1256,7 @@
     28
    ],
    "panel": "rig",
-   "n": 71
+   "n": 72
   },
   {
    "label": "Hear the difference",
@@ -1253,7 +1272,7 @@
     28
    ],
    "panel": "rig",
-   "n": 72
+   "n": 73
   },
   {
    "label": "VU meter",
@@ -1410,8 +1429,8 @@
  "W": 2200,
  "H": 1100,
  "dialogs": {
-  "Guide": "QUICK GUIDE\nSIGNAL PATH\n\nInput, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor with de-esser, the EQ (if set to post) and the output level.\n\nVIEWS\nEQ: drag the four dots. Double-click a dot to flatten it.\nDynamics: drag the threshold, the ratio end and the expander or gate dot.\nTube: see what the tube does at your level: curve, harmonics, bandwidth.\nGR history, Signal flow, Recall notes.\nTUBES\nTen cat tubes on three tube types, from Clean to Heavy; Variation sets how different they are. The Colour knob scales the effect from almost clean to the full voicing.\nTube voltage Normal adds warmth; High gives more gain and headroom. The change settles over 10 to 20 seconds.\nSTART HERE\nPress Play, pick a preset, raise Gain to push the tube, and judge by ear.\nClick Power to hear the sound without the channel. Level match keeps the loudness steady, so you compare tone and not volume.\nCLOSE",
-  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel v0.9.7 by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
+  "Guide": "QUICK GUIDE\nSIGNAL PATH\n\nInput, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor, Lift, the de-esser, the EQ (if set to post) and the output level.\n\nVIEWS\nEQ: drag the four dots. Double-click a dot to flatten it.\nDynamics: drag the threshold, the ratio end and the expander or gate dot.\nTube: see what the tube does at your level: curve, harmonics, bandwidth.\nGR history, Signal flow, Recall notes.\nLIFT\n\nOTT style: turns up whatever is quiet compared with the rest of the sound, in three bands. 20 to 40 % adds detail and tail, more gives the big pumped sound. The Dynamics view shows how much each band goes up.\n\nTUBES\nTen cat tubes on three tube types, from Clean to Heavy; Variation sets how different they are. The Colour knob scales the effect from almost clean to the full voicing.\nTube voltage Normal adds warmth; High gives more gain and headroom. The change settles over 10 to 20 seconds.\nSTART HERE\nPress Play, pick a preset, raise Gain to push the tube, and judge by ear.\nClick Power to hear the sound without the channel. Level match keeps the loudness steady, so you compare tone and not volume.\nCLOSE",
+  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel v0.9.8 by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
   "Settings": "SETTINGS\nInfo bubbles after 1 s of hovering\nON\nEco mode (fewer screen updates, less CPU; audio is not affected)\nOFF\nLook (colour theme)\nPurrOne (dark, default)\nNeon Navy\nPurple Soda Pop\n\nDrawing stops by itself when this tab is not in front. Audio, automation and MIDI keep running in the real plugin.\n\nCLOSE"
  },
  "views": [

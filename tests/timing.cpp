@@ -19,7 +19,7 @@ int main() {
         // 2) knob to sound: two engines, same input, one gets the change; first sample where they differ and 90 % of the final difference
         struct K { const char* n; std::function<void(Params&)> f; };
         const K ks[] = { { "Gain", [](Params& T) { T.gpos = 40; } }, { "Colour", [](Params& T) { T.tcol = 100; } }, { "Voicing", [](Params& T) { T.tvoice = 300; } }, { "Mid-2 EQ", [](Params& T) { T.m2g = 12; } },
-                         { "High pass", [](Params& T) { T.hpon = true; T.hpf = 500; } }, { "Output", [](Params& T) { T.out = -12; } }, { "Threshold", [](Params& T) { T.ratio = 8; T.thr = -40; } }, { "Tube", [](Params& T) { T.tube = 0; } } };
+                         { "High pass", [](Params& T) { T.hpon = true; T.hpf = 500; } }, { "Output", [](Params& T) { T.out = -12; } }, { "Threshold", [](Params& T) { T.ratio = 8; T.thr = -40; } }, { "Lift", [](Params& T) { T.lift = 100; } }, { "Tube", [](Params& T) { T.tube = 0; } } };
         for (auto& k : ks) {
             VoiceDsp a(sr), b(sr); a.T.mono = b.T.mono = true; a.T.tcol = b.T.tcol = 50; a.T.lmt = b.T.lmt = false; const int M = (int)(sr * 1.2) / B * B, at = (int)(sr * 0.5) / B * B; std::vector<float> in(M), oa(M), ob(M), t(M);
             for (int i = 0; i < M; ++i) in[i] = 0.1f * (float)(std::sin(2 * 3.14159265 * 220 * i / sr) + 0.5 * std::sin(2 * 3.14159265 * 3300 * i / sr));
@@ -31,9 +31,13 @@ int main() {
             if (first < 0 || 1000.0 * own / sr > 6) ++bad;
         }
         // 3) CPU: stereo, everything on
-        VoiceDsp c(sr); c.T.tcol = 100; c.T.tvoice = 300; c.T.ratio = 4; c.T.ds = 50; c.T.eon = true; c.T.hpon = c.T.lpon = true; c.T.hps = c.T.lps = 4; const int S = (int)(sr * 6) / B * B; std::vector<float> q(B), ql(B), qr(B); for (int i = 0; i < B; ++i) q[i] = 0.2f * (float)std::sin(i * 0.3);
+        VoiceDsp c(sr); c.T.tcol = 100; c.T.tvoice = 300; c.T.ratio = 4; c.T.ds = 50; c.T.eon = true; c.T.hpon = c.T.lpon = true; c.T.hps = c.T.lps = 4; c.T.lift = 60; const int S = (int)(sr * 6) / B * B; std::vector<float> q(B), ql(B), qr(B); for (int i = 0; i < B; ++i) q[i] = 0.2f * (float)std::sin(i * 0.3);
         const auto t0 = std::chrono::steady_clock::now(); for (int s = 0; s < S; s += B) c.process(q.data(), q.data(), ql.data(), qr.data(), B);
         const double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); printf("  CPU with everything on: %.1f %% of one core here\n", 100 * el / 6);
     }
+    // 4) the sound must not depend on the DAW's buffer size
+    { const int N = 48000; std::vector<float> x(N), ref, r(N); for (int i = 0; i < N; ++i) x[i] = 0.2f * (float)std::sin(i * 0.03) * (i % 24000 < 9000 ? 1.0f : 0.05f);
+      for (int bs : { 128, 1, 7, 100, 441, 513 }) { VoiceDsp d(48000); d.T.tcol = 80; d.T.tvoice = 250; d.T.ratio = 4; d.T.lift = 100; std::vector<float> l(N); for (int s = 0; s < N; s += bs) d.process(&x[s], &x[s], &l[s], &r[s], std::min(bs, N - s)); if (ref.empty()) ref = l; double q = 0; for (int i = 0; i < N; ++i) q = std::max(q, (double)std::fabs(l[i] - ref[i])); if (q > 1e-6) { ++bad; printf("buffer %d changes the sound by %g\n", bs, q); } }
+      printf("buffer sizes 1 to 513: same sound\n"); }
     printf(bad ? "FAILED %d\n" : "timing ok\n", bad); return bad ? 1 : 0;
 }

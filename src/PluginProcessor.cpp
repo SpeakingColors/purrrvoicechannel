@@ -41,6 +41,8 @@ void PurrVoiceProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     const auto& st = dsp->process (L, R, L, R, n);                       // in place is safe: each sample is read before it is written
     live.inL = (float) st.inL; live.inR = (float) st.inR; live.outL = (float) st.outL; live.outR = (float) st.outR; live.rms = (float) st.rms;
     live.gr = (float) st.gr; live.eg = (float) st.eg; live.dgr = (float) st.dgr; live.tubeK = (float) st.tubeK; live.gopen = st.gopen; live.mk = (float) st.mk;
+    for (int i = 0; i < 3; ++i) live.lift[i] = (float) st.lift[i];
+    live.liftP = (float) st.lfp;
     live.lvIn = 20.0f * std::log10 (peakIn + 1e-9f);
     int w = specW.load (std::memory_order_relaxed);
     for (int i = 0; i < n; ++i) { specBuf[(size_t) w] = 0.5f * (L[i] + R[i]); w = (w + 1) & (specN - 1); }

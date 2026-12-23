@@ -33,6 +33,7 @@ inline juce::String formatValue (const juce::String& id, float v)
 {
     if (id == "gpos") return "+" + juce::String (0.6f * v, 1) + " dB";
     if (id == "imp") { const double z = purrvc::VoiceDsp::toneZ (v); return (v >= 1000 ? juce::String (v / 1000, 1) + "k" : juce::String (juce::roundToInt (v))) + " " + (z >= 0 ? "+" : "") + juce::String (3 * z, 1) + "dB"; }
+    if (id == "lift") return v < 0.5f ? juce::String ("OFF") : fmtPct (v);
     if (id == "tcol" || id == "tvoice" || id == "tvar" || id == "mix") return fmtPct (v);
     if (id == "thr" || id == "itrim" || id == "lg" || id == "m1g" || id == "m2g" || id == "hg") return fmtDb (v);
     if (id == "ratio") return v < 1.05f ? "OFF" : v >= 19.9f ? "20:1 limit" : juce::String (v, 1) + ":1";
@@ -68,6 +69,7 @@ inline std::vector<KnobDef> knobDefs()
         { "erel", "Release", logR (0.1f, 2000), 40, "Expander or gate release." },
         { "itrim", "Input trim", linR (-18, 18, 0.1f), 0, "Level into the dynamics block (plugin extra)." },
         { "makeup", "Makeup", linR (0, 24, 0.1f), 0, "Gain after the compressor (plugin extra). Auto makeup adds the measured amount." },
+        { "lift", "Lift", linR (0, 100, 1), 0, "OTT style lift: brings up what is quiet compared with the rest of the sound, in three bands (below 120 Hz, middle, above 2.5 kHz), and leaves the loud parts alone. A little adds detail and tail, a lot gives the big, bright, pumped sound. It follows the level of your sound, so it works at any gain. Trimmed so it is not just louder. Hiss below about -60 dB is left alone; louder room noise does come up, so use the gate with it. It never undoes the gate. 0 = off. Plugin extra." },
         { "mix", "Mix", linR (0, 100, 1), 100, "Parallel compression: blend of the dry and compressed signal (plugin extra)." },
         { "m1f", "Mid-1 Hz", logR (100, 3000), 400, "Mid-1 bell frequency." },
         { "m2f", "Mid-2 Hz", logR (500, 15000), 3500, "Mid-2 bell frequency." },
@@ -170,6 +172,7 @@ struct EngineMap
         makeup = s.getRawParameterValue ("makeup");
         amk = s.getRawParameterValue ("amk");
         mix = s.getRawParameterValue ("mix");
+        lift = s.getRawParameterValue ("lift");
         lim = s.getRawParameterValue ("lim");
         ds = s.getRawParameterValue ("ds");
         dsf = s.getRawParameterValue ("dsf");
@@ -195,7 +198,7 @@ struct EngineMap
         T.lg = f (lg); T.lf = b (lf) ? 150 : 50; T.lq = f (lq); T.m1g = f (m1g); T.m1f = f (m1f); T.m1q = f (m1q);
         T.m2g = f (m2g); T.m2f = f (m2f); T.m2q = f (m2q); T.hg = f (hg); T.hf = b (hf) ? 15000 : 5000; T.hq = f (hq);
         T.thr = f (thr); T.ratio = f (ratio); T.att = f (att); T.rel = b (hwr) ? juce::jlimit (100.0, 3000.0, f (rel)) : f (rel);
-        T.arel = b (arel); T.itrim = f (itrim); T.makeup = f (makeup); T.amk = b (amk); T.mix = f (mix); T.lim = b (lim);
+        T.arel = b (arel); T.itrim = f (itrim); T.makeup = f (makeup); T.amk = b (amk); T.mix = f (mix); T.lift = f (lift); T.lim = b (lim);
         T.ds = f (ds); T.dsf = f (dsf); T.ethr = f (ethr); T.eon = T.ethr > -79.5; T.gate = b (emode); T.erange = f (erange); T.erel = f (erel);
         T.hpon = b (hpon); T.hpf = f (hpf); T.hps = (int) f (hps); T.lpon = b (lpon); T.lpf = f (lpf); T.lps = (int) f (lps);
         T.out = f (out); T.byp = ! b (power); T.delta = false; T.match = false;
@@ -206,6 +209,6 @@ struct EngineMap
 private:
     static double f (P p) { return (double) p->load (std::memory_order_relaxed); }
     static bool b (P p) { return p->load (std::memory_order_relaxed) > 0.5f; }
-    P gpos = nullptr, pad = nullptr, imp = nullptr, ph = nullptr, lc = nullptr, tvolt = nullptr, tcol = nullptr, tvoice = nullptr, tvar = nullptr, tnoise = nullptr, tube = nullptr, eqpre = nullptr, eqbyp = nullptr, lg = nullptr, lf = nullptr, lq = nullptr, m1g = nullptr, m1f = nullptr, m1q = nullptr, m2g = nullptr, m2f = nullptr, m2q = nullptr, hg = nullptr, hf = nullptr, hq = nullptr, thr = nullptr, ratio = nullptr, att = nullptr, hwr = nullptr, rel = nullptr, arel = nullptr, itrim = nullptr, makeup = nullptr, amk = nullptr, mix = nullptr, lim = nullptr, ds = nullptr, dsf = nullptr, ethr = nullptr, emode = nullptr, erange = nullptr, erel = nullptr, hpon = nullptr, hpf = nullptr, hps = nullptr, lpon = nullptr, lpf = nullptr, lps = nullptr, out = nullptr, power = nullptr, lmt = nullptr;
+    P lift = nullptr, gpos = nullptr, pad = nullptr, imp = nullptr, ph = nullptr, lc = nullptr, tvolt = nullptr, tcol = nullptr, tvoice = nullptr, tvar = nullptr, tnoise = nullptr, tube = nullptr, eqpre = nullptr, eqbyp = nullptr, lg = nullptr, lf = nullptr, lq = nullptr, m1g = nullptr, m1f = nullptr, m1q = nullptr, m2g = nullptr, m2f = nullptr, m2q = nullptr, hg = nullptr, hf = nullptr, hq = nullptr, thr = nullptr, ratio = nullptr, att = nullptr, hwr = nullptr, rel = nullptr, arel = nullptr, itrim = nullptr, makeup = nullptr, amk = nullptr, mix = nullptr, lim = nullptr, ds = nullptr, dsf = nullptr, ethr = nullptr, emode = nullptr, erange = nullptr, erel = nullptr, hpon = nullptr, hpf = nullptr, hps = nullptr, lpon = nullptr, lpf = nullptr, lps = nullptr, out = nullptr, power = nullptr, lmt = nullptr;
 };
 } // namespace pvc

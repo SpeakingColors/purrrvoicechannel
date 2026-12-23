@@ -336,7 +336,7 @@ body { user-select:none; -webkit-user-select:none; } textarea, input, select { u
 <div class="tip" id="tip" hidden></div>
 
 <script>
-var KIT = {key:"voicechannel", W:2200, H:927, ver:"0.9.7"};
+var KIT = {key:"voicechannel", W:2200, H:927, ver:"0.9.8"};
 /* Studio 87 mockup kit: helpers, info bubbles, knobs, selects, toggles, resizable window, modals, presets, frame loop.
    Each mockup sets KIT = { key, W, H } before this file runs. */
 var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -639,16 +639,20 @@ function VoiceDSP(sr) {
   function Ring(M) { return { b: new Float64Array(2 * M), p: 0 }; }
   function push(r, M, v) { r.b[r.p] = v; r.b[r.p + M] = v; r.p = r.p + 1 === M ? 0 : r.p + 1; }
   function dot(r, H) { var s = 0, o = r.p, b = r.b, h = H.hn, nz = H.nz, n = nz.length; for (var q = 0; q < n; q++) s += h[q] * b[o + nz[q]]; return s; }
-  function ch() { return { u1: Ring(47), d1: Ring(47), u2: Ring(17), d2: Ring(17), xp: 0, fp: 0, lp: 0, dcx: 0, dcy: 0, lc: 0, vz: new Float64Array(10), sg: 0, bz: new Float64Array(2), hz2: new Float64Array(2), kz: new Float64Array(4), dv: 0, dg: 0, z: new Float64Array(8), tz: new Float64Array(4), hz: new Float64Array(2), fz: new Float64Array(32), f1h: 0, f1l: 0, kin: new Float64Array(4), kout: new Float64Array(4), lki: new Float64Array(4), lko: new Float64Array(4), dl: new Float64Array(1024), gdl: new Float64Array(1024), dp: 0, lv: 0, g1: 0, g2: 0, lb: new Float64Array(LMASK + 1) }; }
+  function ch() { return { u1: Ring(47), d1: Ring(47), u2: Ring(17), d2: Ring(17), xp: 0, fp: 0, lp: 0, dcx: 0, dcy: 0, lc: 0, vz: new Float64Array(10), sg: 0, bz: new Float64Array(2), hz2: new Float64Array(2), kz: new Float64Array(4), dv: 0, dg: 0, z: new Float64Array(8), tz: new Float64Array(4), hz: new Float64Array(2), fz: new Float64Array(32), f1h: 0, f1l: 0, kin: new Float64Array(4), kout: new Float64Array(4), lki: new Float64Array(4), lko: new Float64Array(4), dl: new Float64Array(1024), gdl: new Float64Array(1024), dp: 0, lv: 0, g1: 0, g2: 0, lb: new Float64Array(LMASK + 1), lz: new Float64Array(18), lms: new Float64Array(3) }; }
   var C = [ch(), ch()];
   var T = { gpos: 0, pad: false, imp: 1200, ph: false, lc: false, tvolt: "normal", tcol: 60, tvoice: 100, eqpos: "pre", eqbyp: false, lg: 0, lf: 150, lq: 0.7, m1g: 0, m1f: 400, m1q: 0.9, m2g: 0, m2f: 3500, m2q: 0.9, hg: 0, hf: 15000, hq: 0.7,
     thr: -20, ratio: 1, ds: 0, dsf: 6000, att: 10, rel: 400, eon: false, ethr: -50, emode: "exp", out: 0, byp: false, tube: "ax7", dsthr: -32, dsw: false, dsl: false, erat: 1.5, eatt: 2, ehys: 4, elook: false, ekhp: 20, eklp: 20000, tvar: 50, tnoise: false, mono: false, lmt: true,
-    itrim: 0, makeup: 0, amk: false, mix: 100, knee: 6, schp: 0, link: 100, arel: false, erange: 60, erel: 40, ehold: 0, lim: true, match: false, delta: false, hpon: false, hpf: 80, hps: 1, lpon: false, lpf: 12000, lps: 1 };
+    itrim: 0, makeup: 0, amk: false, mix: 100, lift: 0, knee: 6, schp: 0, link: 100, arel: false, erange: 60, erel: 40, ehold: 0, lim: true, match: false, delta: false, hpon: false, hpf: 80, hps: 1, lpon: false, lpf: 12000, lps: 1 };
   var c = { gdb: 0, odb: 0, imz: 0, lg: 0, lf: 150, lq: Math.log(0.7), m1g: 0, m1f: 400, m1q: Math.log(0.9), m2g: 0, m2f: 3500, m2q: Math.log(0.9), hg: 0, hf: 15000, hq: Math.log(0.7), thr: -20, ratio: 1, latt: Math.log(10), lrel: Math.log(400), ds: 0, ldsf: Math.log(6000), ethr: -48, col: 0.6, cc: 0, gt2: 0, vm: 1, fc: 18000,
     vls: 0, vhs: 0, vlm: 0, vpr: 0, vair: 0, vex: 0, vwd: 0, lhpf: Math.log(80), llpf: Math.log(12000), dsl: 0, itdb: 0, mkdb: 0, mix: 1, knee: 6, lsch: Math.log(100), link: 1, lerel: Math.log(40), amkm: 0, hpm: 0, arm: 0, gmdb: 0,
-    trm: 0, lmm: 1, lcm: 0, sgn: 1, eqm: 1, cA: 1, cD: 0, dk: 1 };
+    lft: 0, trm: 0, lmm: 1, lcm: 0, sgn: 1, eqm: 1, cA: 1, cD: 0, dk: 1 };
   var inited = false, toggles = 0, tubeK = 0, curPos = "pre", gateOpen = true, hold = 0, openT = 0, lvE = 0, eg = 0, den = 1e-25, stp0 = 0;
   var lm = 1, lm0 = 1, lm1 = 1, mAcI = 0, mAcO = 0, mSqI = 0, mSqO = 0; /* level match of the tube, Colour and Voicing block */
+  /* Lift: OTT style upward compression in three bands */
+  var spos = 0, LTH = [-2, 0, 3], LMX = 18, lfP = -18, lfPm = 0, lfX = 0, lfX0 = 0, lfX1 = 0, lfG = [0, 0, 0], lf0 = [1, 1, 1], lf1 = [1, 1, 1], lfOn = false, lcf = [rbj(1, 120, Math.SQRT1_2), rbj(0, 120, Math.SQRT1_2), rbj(1, 2500, Math.SQRT1_2), rbj(0, 2500, Math.SQRT1_2)]; lcf.push([lcf[2][4], lcf[2][3], 1, lcf[2][3], lcf[2][4]]); /* 4th order Linkwitz-Riley splits and the matching all-pass for the low band: with no lift the bands add up flat */
+  var lfM = [0.008, 0.003, 0.003].map(function (t) { return 1 - Math.exp(-1 / (t * sr)); }), lfD = [0.004, 0.001, 0.0007].map(function (t) { return 1 - Math.exp(-SUB / (t * sr)); }), lfU = [0.120, 0.080, 0.050].map(function (t) { return 1 - Math.exp(-SUB / (t * sr)); }), lfPa = 1 - Math.exp(-SUB / (0.1 * sr)), lfPr = 1 - Math.exp(-SUB / (3 * sr)), lfXs = SUB / (0.02 * sr);
+  function liftOf(b, L) { var o = lfP + LTH[b] - L, v = o > 4 ? o : o > -4 ? (o + 4) * (o + 4) / 16 : 0; return Math.min(LMX, 0.75 * v) * Math.max(0, Math.min(1, (L + 74) / 16)); }
   var gin0 = 1, gin = 1, gout0 = 1, gout = 1, it0 = 1, it1 = 1, mk0 = 1, mk1 = 1;
   var vc = [[1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0]], lastV = [9, 9, 9, 9, 9], sagA = 0, sagK = 0, bpc = [1, 0, 0, 0, 0], lastDs = -1, eqc = [[1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0]], tc2 = [[1, 0, 0, 0, 0], [1, 0, 0, 0, 0]], hpc = [1, 0, 0, 0, 0], lastTone = 9, lastHp = -1;
   var st = { toggles: 0, inL: 0, inR: 0, outL: 0, outR: 0, rms: 0, gr: 0, eg: 0, tubeK: 0, lgr: 0, shIn: -120, shOut: -120, off: 0, liIn: -120, liOut: -120, lat: 0, mk: 0 };
@@ -740,7 +744,7 @@ function VoiceDSP(sr) {
     var tz = toneOf(T.imp).z, sp = TSP[T.tube] || TSP.ax7, vr = T.tvar <= 0 ? 0.2 : 0.2 + 4.8 * Math.pow(T.tvar / 100, 1.2), ex = vr, colk = T.tcol / 100, vm = Math.max(0, Math.min(3, (T.tvoice === undefined ? 100 : T.tvoice) / 100));
     var nzL = Math.min(-50, -90 + 5 * (5 - sp.nz) * (1 + T.tvar / 100));
     var trm = 1.5 * tubeK + Math.max(-8, Math.min(8, sp.gt * ex * vm));
-    var tgt = { gdb: 0.6 * T.gpos - (T.pad ? 20 : 0) + trm, trm: trm, lmm: T.lmt ? 1 : 0, odb: T.out <= -59.5 ? -120 : T.out, imz: tz, lg: T.lg, lf: T.lf, lq: Math.log(T.lq), m1g: T.m1g, m1f: T.m1f, m1q: Math.log(T.m1q), m2g: T.m2g, m2f: T.m2f, m2q: Math.log(T.m2q), hg: T.hg, hf: T.hf, hq: Math.log(T.hq), thr: T.thr, ratio: T.ratio,
+    var tgt = { gdb: 0.6 * T.gpos - (T.pad ? 20 : 0) + trm, trm: trm, lmm: T.lmt ? 1 : 0, lft: T.lift / 100, odb: T.out <= -59.5 ? -120 : T.out, imz: tz, lg: T.lg, lf: T.lf, lq: Math.log(T.lq), m1g: T.m1g, m1f: T.m1f, m1q: Math.log(T.m1q), m2g: T.m2g, m2f: T.m2f, m2q: Math.log(T.m2q), hg: T.hg, hf: T.hf, hq: Math.log(T.hq), thr: T.thr, ratio: T.ratio,
       latt: Math.log(T.att), lrel: Math.log(T.rel), ds: T.ds / 100, ldsf: Math.log(T.dsf), dsthr: T.dsthr, dsl: T.dsl ? 1 : 0, dsw: T.dsw ? 1 : 0, col: colk, vm: vm, cc: 0.7 * colk * colk + 0.1 * colk, gt2: Math.max(0, Math.min(1, (colk - 0.4) / 0.6)), fc: 0, vls: 0, vhs: 0, vlm: 0, vpr: 0, vair: 0, vex: 0, vwd: 0, itdb: T.itrim, mkdb: T.makeup, mix: T.mix / 100, knee: T.knee, lsch: Math.log(Math.max(20, T.schp || 100)), link: T.link / 100,
       ethr: T.ethr, erange: T.erange, erat: T.erat, ehys: T.ehys, lhpf: Math.log(T.hpf), llpf: Math.log(T.lpf), lerel: Math.log(T.erel), leatt: Math.log(T.eatt), lkh: Math.log(T.ekhp), lkl: Math.log(T.eklp), clk: T.elook ? 1 : 0, eonm: T.eon ? 1 : 0, tn: T.tnoise ? Math.pow(10, nzL / 20) * 1.732 : 0,
       amkm: T.amk ? 1 : 0, hpm: T.schp > 0 ? 1 : 0, arm: T.arel ? 1 : 0, gmdb: T.match ? LB.off : 0 };
@@ -755,6 +759,13 @@ function VoiceDSP(sr) {
     mSqI += (mAcI / SUB - mSqI) * mqA; mSqO += (mAcO / SUB - mSqO) * mqA; mAcI = 0; mAcO = 0;
     if (mSqI > 1e-7) { var lmT = Math.max(0.125, Math.min(2, Math.sqrt((mSqI + 1e-12) / (mSqO + 1e-12)) * lin(-c.trm))); lm += (lmT - lm) * lmA; }
     lm0 = lm1; lm1 = 1 + c.lmm * (lm - 1);
+    /* Lift: the reference is the program level (quick up, slow down, held in pauses). Per band: level (mean square, the louder channel), gain while the band is quieter than its share of the reference, minus what the expander or gate takes off */
+    if (T.lift > 0 || c.lft > 0.0005) { if (!lfOn) { lfOn = true; lfP = -18; lfPm = 0; for (var o2 = 0; o2 < 2; o2++) { C[o2].lz.fill(0); C[o2].lms.fill(0); } }
+      lfPm += (Math.max(C[0].lms[0] + C[0].lms[1] + C[0].lms[2], C[1].lms[0] + C[1].lms[1] + C[1].lms[2]) - lfPm) * lfPa; var pd = 10 * Math.log10(lfPm + 1e-12); if (pd > -56) lfP += (Math.max(-45, Math.min(-6, pd)) - lfP) * (pd > lfP ? lfPa : lfPr);
+      for (var bL = 0; bL < 3; bL++) { var tL = Math.max(0, liftOf(bL, 10 * Math.log10(Math.max(C[0].lms[bL], C[1].lms[bL]) + 1e-12)) - eg); lfG[bL] += (tL - lfG[bL]) * (tL < lfG[bL] ? lfD[bL] : lfU[bL]); lf0[bL] = lf1[bL]; lf1[bL] = lin(c.lft * (lfG[bL] - 3)); }
+      lfX = Math.min(1, lfX + lfXs); }
+    else if (lfOn) { for (bL = 0; bL < 3; bL++) { lf0[bL] = lf1[bL]; lf1[bL] = 1; lfG[bL] = 0; } lfX = Math.max(0, lfX - lfXs); if (lfX === 0 && lfX1 === 0) lfOn = false; }
+    lfX0 = lfX1; lfX1 = lfX * lfX * (3 - 2 * lfX);
     if (c.lhpf !== lastF[0] || c.llpf !== lastF[1] || fltDirty) designFlt();
     if (eqMoved) { eqc[0] = design(1, c.lf, c.lg, Math.exp(c.lq)); eqc[1] = design(0, c.m1f, c.m1g, Math.exp(c.m1q)); eqc[2] = design(0, c.m2f, c.m2g, Math.exp(c.m2q)); eqc[3] = design(2, c.hf, c.hg, Math.exp(c.hq)); }
     if (c.imz !== lastTone) { tc2 = toneCoefs(c.imz); lastTone = c.imz; }
@@ -796,10 +807,10 @@ function VoiceDSP(sr) {
   function process(iL, iR, oL, oR, n) {
     var pkIL = 0, pkIR = 0, pkOL = 0, pkOR = 0, rms = 0, grMax = 0, egMax = 0, dgMax = 0, s, e, ci, ii = [iL, iR], oo = [oL, oR];
     lgrMax = 0;
-    for (s = 0; s < n; s += SUB) {
-      step(); e = Math.min(n, s + SUB);
+    for (s = 0; s < n; s = e) { /* control steps every 16 samples, also across buffers of any size */
+      if (spos === 0) step(); e = Math.min(n, s + SUB - spos); var s00 = s - spos; spos = (spos + e - s) % SUB;
       for (var m = s; m < e; m++) {
-        den = -den; var ramp = (m - s + 1) / SUB; var a0 = Math.abs(iL[m]), a1 = Math.abs(iR[m]); if (a0 > pkIL) pkIL = a0; if (a1 > pkIR) pkIR = a1;
+        den = -den; var ramp = (m - s00 + 1) / SUB; var a0 = Math.abs(iL[m]), a1 = Math.abs(iR[m]); if (a0 > pkIL) pkIL = a0; if (a1 > pkIR) pkIR = a1;
         c.sgn += ((T.ph ? -1 : 1) - c.sgn) * swA; c.lcm += ((T.lc ? 1 : 0) - c.lcm) * swA; c.fhm += ((T.hpon ? 1 : 0) - c.fhm) * swA; c.flm += ((T.lpon ? 1 : 0) - c.flm) * swA; c.eqm += ((T.eqbyp ? 0 : 1) - c.eqm) * swA;
         var dkT = 1; if (T.eqpos !== curPos) { dkT = 0; if (c.dk < 0.02) { curPos = T.eqpos; C[0].z.fill(0); C[1].z.fill(0); } }
         if (T.hps !== curHs || T.lps !== curLs) { dkT = 0; if (c.dk < 0.02) { curHs = T.hps; curLs = T.lps; C[0].fz.fill(0); C[1].fz.fill(0); C[0].f1h = C[0].f1l = C[1].f1h = C[1].f1l = 0; designFlt(); } }
@@ -863,6 +874,10 @@ function VoiceDSP(sr) {
           } else { ci.g1 += (0 - ci.g1) * rA; ci.g2 += (ci.g1 - ci.g2) * sRl; grk = ci.g1; ycomp = xk2 + smMix * (xk2 * mkg - xk2); }
           if (grk > grMax) grMax = grk; yy[k] = ycomp;
         }
+        /* Lift: split in three, turn each band up, add. Switching it on or off is a 20 ms crossfade, because the split turns the phase around the two corners */
+        if (lfOn) { var gA = lf0[0] + (lf1[0] - lf0[0]) * ramp, gB = lf0[1] + (lf1[1] - lf0[1]) * ramp, gC = lf0[2] + (lf1[2] - lf0[2]) * ramp, gX = lfX0 + (lfX1 - lfX0) * ramp;
+          for (k = 0; k < 2; k++) { var z = C[k].lz, ms = C[k].lms, vL = yy[k], pL = bqs(lcf[4], z, 4, bqs(lcf[0], z, 2, bqs(lcf[0], z, 0, vL))), rL = bqs(lcf[1], z, 8, bqs(lcf[1], z, 6, vL)), mL = bqs(lcf[2], z, 12, bqs(lcf[2], z, 10, rL)), qL = bqs(lcf[3], z, 16, bqs(lcf[3], z, 14, rL));
+            ms[0] += (pL * pL - ms[0]) * lfM[0]; ms[1] += (mL * mL - ms[1]) * lfM[1]; ms[2] += (qL * qL - ms[2]) * lfM[2]; yy[k] = vL + gX * (pL * gA + mL * gB + qL * gC - vL); } }
         /* de-esser: detector band-pass at DE-ESS Hz, linked; split-band (only that band is reduced) or wideband; listen to the detected band */
         var bd0 = bqs(bpc, C[0].bz, 0, yy[0]), bd1 = bqs(bpc, C[1].bz, 0, yy[1]), ab0 = Math.abs(bd0), ab1 = Math.abs(bd1);
         C[0].dv = ab0 > C[0].dv ? ab0 : C[0].dv * dvR; C[1].dv = ab1 > C[1].dv ? ab1 : C[1].dv * dvR;
@@ -896,11 +911,11 @@ function VoiceDSP(sr) {
       }
     }
     st.inL = pkIL; st.inR = pkIR; st.outL = pkOL; st.outR = pkOR; st.rms = Math.sqrt(rms / (2 * n)); st.gr = T.byp ? 0 : grMax; st.eg = T.byp ? 0 : egMax; st.tubeK = tubeK; st.toggles = toggles; st.dgr = dgMax; st.gdb = ldbLast; st.gopen = gateOpen ? 1 : 0; st.lgr = lgrMax > 0 ? -20 * Math.log10(1 - lgrMax) : 0;
-    st.lat = LAT + LN + c.clk * NL; st.mk = c.mkdb + c.amkm * autoMk(); st.liIn = integ(LB.cI, LB.sI); st.liOut = integ(LB.cO, LB.sO);
+    st.lift = T.byp ? [0, 0, 0] : [c.lft * lfG[0], c.lft * lfG[1], c.lft * lfG[2]]; st.lfp = lfP; st.lat = LAT + LN + c.clk * NL; st.mk = c.mkdb + c.amkm * autoMk(); st.liIn = integ(LB.cI, LB.sI); st.liOut = integ(LB.cO, LB.sO);
     return st;
   }
   function set(p) { for (var k in p) if (k in T) T[k] = p[k]; if (p.tubeK !== undefined) tubeK = p.tubeK; if (p.rl) resetLoud(); }
-  function reset() { toggles = 0; stp0 = 0; var k; for (k = 0; k < 2; k++) { var o = C[k]; o.u1.b.fill(0); o.d1.b.fill(0); o.u2.b.fill(0); o.d2.b.fill(0); o.xp = 0; o.fp = 0; o.lp = 0; o.dcx = 0; o.dcy = 0; o.lc = 0; o.sg = 0; o.dv = 0; o.dg = 0; o.bz.fill(0); o.vz.fill(0); o.kz.fill(0); o.gdl.fill(0); o.z.fill(0); o.tz.fill(0); o.fz.fill(0); o.f1h = 0; o.f1l = 0; o.hz.fill(0); o.lki.fill(0); o.lko.fill(0); o.kin.fill(0); o.kout.fill(0); o.dl.fill(0); o.lv = 0; o.g1 = 0; o.g2 = 0; o.lb.fill(0); } lm = lm0 = lm1 = 1; mAcI = mAcO = mSqI = mSqO = 0; inited = false; lvE = 0; hold2 = 0; smMix = 1; smDsw = 0; smDsl = 0; gp = 0; eg = 0; gateOpen = true; gg.fill(1); rr.fill(1); sumR = LN; Rprev = 1; LB.sIn = 0; LB.sOut = 0; LB.off = 0; resetLoud(); lastTone = 9; }
+  function reset() { toggles = 0; stp0 = 0; var k; for (k = 0; k < 2; k++) { var o = C[k]; o.u1.b.fill(0); o.d1.b.fill(0); o.u2.b.fill(0); o.d2.b.fill(0); o.xp = 0; o.fp = 0; o.lp = 0; o.dcx = 0; o.dcy = 0; o.lc = 0; o.sg = 0; o.dv = 0; o.dg = 0; o.bz.fill(0); o.vz.fill(0); o.kz.fill(0); o.gdl.fill(0); o.z.fill(0); o.tz.fill(0); o.fz.fill(0); o.f1h = 0; o.f1l = 0; o.hz.fill(0); o.lki.fill(0); o.lko.fill(0); o.kin.fill(0); o.kout.fill(0); o.dl.fill(0); o.lv = 0; o.g1 = 0; o.g2 = 0; o.lb.fill(0); o.lz.fill(0); o.lms.fill(0); } spos = 0; lfOn = false; lfX = lfX0 = lfX1 = 0; lfP = -18; lfPm = 0; lfG = [0, 0, 0]; lf0 = [1, 1, 1]; lf1 = [1, 1, 1]; lm = lm0 = lm1 = 1; mAcI = mAcO = mSqI = mSqO = 0; inited = false; lvE = 0; hold2 = 0; smMix = 1; smDsw = 0; smDsl = 0; gp = 0; eg = 0; gateOpen = true; gg.fill(1); rr.fill(1); sumR = LN; Rprev = 1; LB.sIn = 0; LB.sOut = 0; LB.off = 0; resetLoud(); lastTone = 9; }
   function xfer(id, k, x) { var a = tabGet(id, false, true), r; lk(a, x); r = LF * (1 - k); if (k > 0.001) { var b = tabGet(id, true, true); lk(b, x); r += k * LF; } return r; }
   return { xfer: xfer, tsp: function (id) { return TSP[id] || TSP.ax7; }, tonecurve: function (z, fs) { return [design(2, 3500, 3 * z, 0.6, fs), design(0, 220, -1.5 * z, 0.5, fs)]; }, set: set, process: process, reset: reset, latency: LAT + LN, st: st, design: design, tone: toneOf, kcoef: function () { return [KS1, KS2]; } };
 }
@@ -933,7 +948,7 @@ def("gpos", 0); def("imp", 1200); def("pad", false); def("ph", false); def("lc",
 def("tube", "ax7"); def("tcol", 0); def("tvolt", "normal"); def("tvar", 30); def("tvoice", 100); def("tnoise", false);
 def("eqpos", "pre"); def("eqbyp", false); def("hpon", false); def("lpon", false); def("hps", 1); def("lps", 1);
 def("lg", 0); def("lf", 150); def("lq", 0.7); def("m1g", 0); def("m1f", 400); def("m1q", 0.9); def("m2g", 0); def("m2f", 3500); def("m2q", 0.9); def("hg", 0); def("hf", 15000); def("hq", 0.7);
-def("thr", -20); def("ratio", 1); def("att", 10); def("rel", 400); def("hwr", false); def("arel", false); def("lmt", true); def("itrim", 0); def("makeup", 0); def("amk", false); def("knee", 6); def("schp", 80); def("mix", 100); def("link", 100); def("lim", true);
+def("thr", -20); def("ratio", 1); def("att", 10); def("rel", 400); def("hwr", false); def("arel", false); def("lmt", true); def("itrim", 0); def("makeup", 0); def("amk", false); def("knee", 6); def("schp", 80); def("mix", 100); def("lift", 0); def("link", 100); def("lim", true);
 def("ds", 0); def("dsf", 6000); def("dsthr", -32); def("dsw", false); def("dsl", false);
 def("eon", false); def("emode", "exp"); def("ethr", -80); def("erat", 1.5); def("erange", 60); def("eatt", 1); def("ehold", 0); def("erel", 40); def("ehys", 4); def("elook", false); def("ekhp", 80); def("eklp", 20000);
 def("out", 0); def("notes", "");
@@ -1035,6 +1050,7 @@ function pb(host, id, label, tip) { return mkTog(host, id, label, tip, S[id], "p
   c = row(xr, "card2 xcx"); c.style.setProperty("--cc", "var(--cAcc)"); c.innerHTML = '<h3>Compressor <small>extras</small></h3>'; var ck = ckx; ck.className = "kg6"; c.appendChild(ck);
   mkKnob(ck, { id: "knee", label: "Knee", min: 0, max: 18, step: 0.5, def: 6, color: "var(--cAcc)", fmt: function (v) { return v < 0.25 ? "HARD" : v.toFixed(1) + " dB"; }, tip: "Soft knee width: the compressor eases in around the threshold instead of switching on. 0 = hard knee." });
   mkKnob(ck, { id: "schp", label: "Sidechain HP", min: 0, max: 400, def: 0, color: "var(--cAcc)", toN: function (v) { return v <= 0 ? 0 : 0.1 + 0.9 * Math.log(clamp(v, 20, 400) / 20) / Math.log(20); }, fromN: function (n) { return n < 0.05 ? 0 : Math.round(20 * Math.pow(20, clamp((n - 0.1) / 0.9, 0, 1))); }, fmt: function (v) { return v < 1 ? "OFF" : fmtHz(v); }, tip: "High-pass on the compressor's detector only (the sound is not filtered), so bass does not trigger the compression." });
+  mkKnob(ck, { id: "lift", label: "Lift", min: 0, max: 100, step: 1, def: 0, color: "var(--cL)", fmt: function (v) { return v < 0.5 ? "OFF" : Math.round(v) + " %"; }, tip: "OTT style lift: brings up what is quiet compared with the rest of the sound, in three bands (below 120 Hz, middle, above 2.5 kHz), and leaves the loud parts alone. A little adds detail and tail, a lot gives the big, bright, pumped sound. It follows the level of your sound, so it works at any gain. Trimmed so it is not just louder. Hiss below about -60 dB is left alone; louder room noise does come up, so use the gate with it. It never undoes the gate. 0 = off. Plugin extra." });
   mkKnob(ck, { id: "mix", label: "Mix", min: 0, max: 100, step: 1, def: 100, color: "var(--cAcc)", fmt: function (v) { return Math.round(v) + " %"; }, tip: "Parallel compression: blends the compressed signal with the uncompressed one. 100 % = fully compressed." });
   mkKnob(ck, { id: "link", label: "Stereo link", min: 0, max: 100, step: 1, def: 100, color: "var(--cAcc)", fmt: function (v) { return Math.round(v) + " %"; }, tip: "For stereo tracks: 100 % = both sides get the same gain reduction (the image stays put), 0 % = each side is compressed on its own." });
   c.appendChild(tg2); var ctg = tg2; pb(ctg, "lim", "True-peak limiter", "A lookahead safety limiter at the very end, ceiling -1 dBFS, 1.5 ms lookahead. On by default. Adds about 1.5 ms latency (the plugin reports its latency to the DAW); switch off for zero extra latency."); var ltn = document.createElement("span"); ltn.id = "latn"; ltn.className = "dnote"; ctg.appendChild(ltn);
@@ -1098,7 +1114,7 @@ function pb(host, id, label, tip) { return mkTog(host, id, label, tip, S[id], "p
   var gsw = E_("div", "gsw", "", D); at(gsw, 4, 3); sw(gsw, "emode", "Expander /gate.", "expand", "gate", "exp", "gate", "Expand: a gentle downward expander at the hardware slope, 1:1.5. Gate: fast open, auto hold, release, with an on/off decision and a built-in 4 dB hysteresis, down to the Range floor. The threshold knob below switches it on; fully left (OFF) it is out of the path."); E_("div", "ghl", '<small id="gLive"></small>', gsw);
   at(KWS.ethr, 4, 4); KWS.ethr.classList.add("gth"); D.appendChild(KWS.ethr); $(".kl", KWS.ethr).textContent = "Exp./gate thresh.";
   var gex = E_("div", "gex xk", "", D); at(gex, 4, 5); gex.appendChild(KWS.erange); gex.appendChild(KWS.erel);
-  var cx = E_("div", "cxr xk", "", D); at(cx, 1, 5, 3); cx.appendChild(KWS.itrim); cx.appendChild(KWS.makeup); var m1 = E_("div", "mcol", "", cx); ledm(m1, "amk", "Auto|makeup".replace("|", "<br>"), "Adds makeup gain automatically from the threshold and ratio (plugin extra)."); cx.appendChild(KWS.mix); var m2 = E_("div", "mcol", "", cx); ledm(m2, "lim", "TP|limiter".replace("|", "<br>"), "A lookahead true-peak safety limiter at the very end, ceiling -1 dBFS, 1.5 ms lookahead. On by default. Adds about 1.5 ms latency, which the plugin reports to the DAW."); m2.appendChild(tg2.querySelector("#latn"));
+  var cx = E_("div", "cxr xk", "", D); at(cx, 1, 5, 3); cx.appendChild(KWS.itrim); cx.appendChild(KWS.makeup); var m1 = E_("div", "mcol", "", cx); ledm(m1, "amk", "Auto|makeup".replace("|", "<br>"), "Adds makeup gain automatically from the threshold and ratio (plugin extra)."); cx.appendChild(KWS.mix); var m2 = E_("div", "mcol", "", cx); ledm(m2, "lim", "TP|limiter".replace("|", "<br>"), "A lookahead true-peak safety limiter at the very end, ceiling -1 dBFS, 1.5 ms lookahead. On by default. Adds about 1.5 ms latency, which the plugin reports to the DAW."); m2.appendChild(tg2.querySelector("#latn")); cx.appendChild(KWS.lift);
   /* EQ */
   Q.innerHTML = '<h3>EQ <small>4 band, +-15 dB</small></h3>';
   var s1 = E_("div", "eqs1 a", "", Q); sw(s1, "eqpos", "EQ position", "post comp", "pre comp", "post", "pre", "Puts the EQ before (pre comp) or after (post comp) the expander and compressor. Pre helps when the signal has too much low or high content for the compressor; Post shapes the finished sound.");
@@ -1194,7 +1210,7 @@ function magDb(c, f) {
 function eqTotalDb(f, cs) { var s = 0; for (var i = 0; i < 4; i++) s += magDb(cs[i], f); return s; }
 
 /* ---------- audio engine (v3): the DSP core is voicedsp.js; it runs in an AudioWorklet (audio thread) and falls back to the main thread ---------- */
-var PP = ["hpon", "hpf", "hps", "lpon", "lpf", "lps", "gpos", "pad", "imp", "ph", "lc", "tvolt", "tcol", "tvoice", "tvar", "lmt", "tnoise", "tube", "eqpos", "eqbyp", "lg", "lf", "lq", "m1g", "m1f", "m1q", "m2g", "m2f", "m2q", "hg", "hf", "hq", "thr", "ratio", "att", "rel", "arel", "itrim", "makeup", "amk", "knee", "schp", "mix", "link", "lim", "ds", "dsf", "dsthr", "dsw", "dsl", "eon", "emode", "ethr", "erat", "erange", "eatt", "ehold", "erel", "ehys", "elook", "ekhp", "eklp", "out", "byp", "match", "delta"];
+var PP = ["hpon", "hpf", "hps", "lpon", "lpf", "lps", "gpos", "pad", "imp", "ph", "lc", "tvolt", "tcol", "tvoice", "tvar", "lmt", "tnoise", "tube", "eqpos", "eqbyp", "lg", "lf", "lq", "m1g", "m1f", "m1q", "m2g", "m2f", "m2q", "hg", "hf", "hq", "thr", "ratio", "att", "rel", "arel", "itrim", "makeup", "amk", "knee", "schp", "mix", "lift", "link", "lim", "ds", "dsf", "dsthr", "dsw", "dsl", "eon", "emode", "ethr", "erat", "erange", "eatt", "ehold", "erel", "ehys", "elook", "ekhp", "eklp", "out", "byp", "match", "delta"];
 function paramPack(first) { var o = {}; PP.forEach(function (k) { o[k] = S[k]; }); if (first) o.tubeK = E.tubeK; return o; }
 function sendParams() { if (E.node && E.node.port) E.node.port.postMessage(paramPack()); else if (E.dsp) E.dsp.set(paramPack()); }
 var WSRC = "var VoiceDSP=" + VoiceDSP.toString() + ";registerProcessor('vc-dsp',class extends AudioWorkletProcessor{constructor(){super();this.d=VoiceDSP(sampleRate);this.n=0;this.a={inL:0,inR:0,outL:0,outR:0,rms:0,gr:0,eg:0,tubeK:0};this.port.onmessage=e=>{this.d.set(e.data)}}process(i,o){var a=i[0],b=o[0];if(!b||!b.length)return true;if(!a||!a.length){return true}var L=a[0],R=a[1]||a[0],s=this.d.process(L,R,b[0],b[1]||b[0],b[0].length),A=this.a;A.inL=Math.max(A.inL,s.inL);A.inR=Math.max(A.inR,s.inR);A.outL=Math.max(A.outL,s.outL);A.outR=Math.max(A.outR,s.outR);A.rms=Math.max(A.rms,s.rms);A.gr=Math.max(A.gr,s.gr);A.eg=Math.max(A.eg,s.eg);A.tubeK=s.tubeK;A.dgr=Math.max(A.dgr||0,s.dgr);A.st=s;this.n+=b[0].length;if(this.n>=1536){this.n=0;this.port.postMessage(A);this.a={inL:0,inR:0,outL:0,outR:0,rms:0,gr:0,eg:0,tubeK:s.tubeK,dgr:0}}return true}});";
@@ -1314,10 +1330,13 @@ function dxo(v, w, h) { var m = 34, s = Math.min(w, h) - 2 * m; return [m + (v -
 function dyxy(inp, out, w, h) { var m = 34, s = Math.min(w, h) - 2 * m, ox = (w - s) / 2; return [ox + (inp - DY.lo) / (DY.hi - DY.lo) * s, h - m - (out - DY.lo) / (DY.hi - DY.lo) * s, s, ox]; }
 /* The gate threshold is a level at the plugin input; this view's axis is the level after Gain and input trim. */
 function gateX(v) { return v + 0.6 * S.gpos - (S.pad ? 20 : 0) + 1.5 * (E.tubeK || 0) + S.itrim; }
+/* Lift for a steady tone of this peak level in the middle band, the same curve as the engine */
+function liftAt(p) { var L = p - 3, o = (E.playing && E.x && E.x.lfp ? E.x.lfp : -18) + 0 - L, v = o > 4 ? o : o > -4 ? (o + 4) * (o + 4) / 16 : 0; return S.lift / 100 * Math.min(18, 0.75 * v) * clamp((L + 74) / 16, 0, 1); } /* the engine also trims 3 dB at 100 %, so Lift is not just louder */
 function transfer(inp) {
   var out = inp, ratio = S.ratio, thr = S.thr, ethr = gateX(S.ethr);
   if (ratio > 1.05) { var o = inp - thr, W = S.knee, half = W / 2, sl = 1 - 1 / ratio; if (o > half) out = inp - o * sl; else if (o > -half && W > 0.01) out = inp - sl * (o + half) * (o + half) / (2 * W); out += (E.x && E.x.mk ? E.x.mk : S.makeup); }
-  if (S.eon) { if (S.emode === "gate") { if (inp < ethr) out = out - S.erange; } else if (inp < ethr) out = out - Math.min(S.erange, (ethr - inp) * (S.erat - 1)); }
+  var cut = 0; if (S.eon && inp < ethr) cut = S.emode === "gate" ? S.erange : Math.min(S.erange, (ethr - inp) * (S.erat - 1));
+  out -= cut; if (S.lift > 0) out += Math.max(0, liftAt(out) - S.lift / 100 * cut) - 0.03 * S.lift;
   return out;
 }
 function drawDyn(c) {
@@ -1332,7 +1351,12 @@ function drawDyn(c) {
   else { g.beginPath(); g.arc(th[0], th[1], 8, 0, 7); g.fillStyle = CC["--ink-dim"]; g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; txt(g, "compressor off (ratio fully left)", th[0] + 12, th[1] - 8, CC["--ink-dim"], "left", 11); }
   if (S.eon) { g.beginPath(); g.arc(ex[0], ex[1], 8, 0, 7); g.fillStyle = CC["--cM"]; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2; g.stroke(); txt(g, (S.emode === "gate" ? "gate " : "expander ") + S.ethr.toFixed(1), ex[0] + 12, ex[1] - 8, CC["--cM"], "left", 11); }
   else { g.beginPath(); g.arc(ex[0], ex[1], 8, 0, 7); g.fillStyle = CC["--ink-dim"]; g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; txt(g, "expander / gate off", ex[0] + 12, ex[1] - 8, CC["--ink-dim"], "left", 11); }
-  if (E.playing) { var li = clamp(E.lvIn + totalGain() + S.itrim, DY.lo, 0), lo = clamp(li - E.gr - E.egr, DY.lo, 0), lp = dyxy(li, lo, w, h); g.beginPath(); g.arc(lp[0], lp[1], 5, 0, 7); g.fillStyle = CC["--ink"]; g.fill(); }
+  if (E.playing) { var li = clamp(E.lvIn + totalGain() + S.itrim, DY.lo, 0), lo = clamp(li - E.gr - E.egr + (E.x && E.x.lift ? E.x.lift[1] - 0.03 * S.lift : 0), DY.lo, 0), lp = dyxy(li, lo, w, h); g.beginPath(); g.arc(lp[0], lp[1], 5, 0, 7); g.fillStyle = CC["--ink"]; g.fill(); }
+  /* Lift meters: how much each band is turned up now */
+  var lx = ox + s + 240, on = S.lift > 0, lv = on && E.playing && E.x && E.x.lift ? E.x.lift : [0, 0, 0], lt = h - 34 - s + 16, lb = h - 34; if (lx + 150 < w) {
+    txt(g, on ? "LIFT " + Math.round(S.lift) + " %, dB up per band" : "lift off", lx, h - 34 - s + 2, on ? CC["--cL"] : CC["--ink-dim"], "left", 11);
+    for (i = 0; i <= 18; i += 6) { var yy = lb - i / 18 * (lb - lt); g.strokeStyle = CC["--grid"]; g.lineWidth = 1; g.beginPath(); g.moveTo(lx, yy); g.lineTo(lx + 132, yy); g.stroke(); txt(g, i ? "+" + i : "0", lx - 6, yy + 3, CC["--ink-dim"], "right", 10); }
+    ["low", "mid", "high"].forEach(function (nm, b) { var bx = lx + 6 + b * 44, bh = clamp(lv[b] / 18, 0, 1) * (lb - lt); g.fillStyle = CC["--panel-2"]; g.fillRect(bx, lt, 30, lb - lt); g.fillStyle = CC["--cL"]; g.fillRect(bx, lb - bh, 30, bh); txt(g, nm, bx + 15, h - 20, on ? CC["--cL"] : CC["--ink-dim"], "center", 11); if (on) txt(g, "+" + lv[b].toFixed(1), bx + 15, h - 6, CC["--cAcc"], "center", 10); }); }
   if (S.ds > 1) txt(g, "de-esser " + Math.round(S.ds) + " % at " + fmtHz(S.dsf), ox + 6, 16, CC["--cR"], "left", 11);
 }
 (function () {
@@ -1380,7 +1404,7 @@ var FLB = [];
 function drawFL(c) {
   var g = c.g, w = c.w, h = c.h, pre = S.eqpos === "pre", off = S.eqbyp; g.fillStyle = CC["--disp"]; g.fillRect(0, 0, w, h); FLB = [];
   var bl = [["Input", "preamp input" + (S.pad ? ", pad" : ""), 1, ""], ["Preamp+tube", (TIDX[S.tube] || TIDX.ax7).name + ", " + fmtDb(totalGain()), 1, "pre"], ["Insert", "hardware only", 0, ""]];
-  var eqb = ["EQ", off ? "bypassed" : "4 band", !off, "eq"], exb = ["Exp / gate", S.eon ? (S.emode === "gate" ? "gate" : "1:" + S.erat.toFixed(1)) : "off", S.eon, ""], cpb = ["Comp + de-ess", S.ratio > 1.05 ? S.ratio.toFixed(1) + ":1" + (S.ds > 1 ? ", de-ess" : "") : (S.ds > 1 ? "de-ess" : "off"), S.ratio > 1.05 || S.ds > 1, ""];
+  var eqb = ["EQ", off ? "bypassed" : "4 band", !off, "eq"], exb = ["Exp / gate", S.eon ? (S.emode === "gate" ? "gate" : "1:" + S.erat.toFixed(1)) : "off", S.eon, ""], cpb = ["Comp, Lift, de-ess", [S.ratio > 1.05 ? S.ratio.toFixed(1) + ":1" : "", S.lift > 0 ? "lift " + Math.round(S.lift) + " %" : "", S.ds > 1 ? "de-ess" : ""].filter(Boolean).join(", ") || "off", S.ratio > 1.05 || S.ds > 1 || S.lift > 0, ""];
   var seq = bl.concat(pre ? [eqb, exb, cpb] : [exb, cpb, eqb]).concat([["Limiter", S.lim ? "-1 dBFS" : "off", S.lim, ""], ["Output level", fmtDb(S.out), 1, ""], ["Out", "to the DAW", 1, ""]]);
   var n = seq.length, bwid = (w - 40) / n - 8, y = h / 2 - 34; if (bwid < 70) bwid = 70;
   seq.forEach(function (b, i) {
@@ -1485,7 +1509,9 @@ var FACT = [
   P("Noisy Room Clean-up", { tube: "au7", tcol: 5, hpon: true, hpf: 100, hps: 2, eon: true, ethr: -44, emode: "gate", erange: 30, erel: 180, thr: -22, ratio: 2, att: 10, rel: 300, m1g: -3, m1f: 250, makeup: 5.5 }),
   P("Phone Call Effect", { tube: "jj", tcol: 70, hpon: true, hpf: 400, hps: 3, lpon: true, lpf: 3200, lps: 3, thr: -30, ratio: 8, att: 1, rel: 80, m2g: 4, m2f: 1800, makeup: 16 }),
   P("Acid 303, dirty tube", { tube: "mw", tcol: 65, tvoice: 170, gpos: 10, hpon: true, hpf: 60, hps: 1, thr: -20, ratio: 3, att: 12, rel: 90, m2g: 2, m2f: 2200, makeup: 1 }),
+  P("Acid 303, OTT lift", { tube: "mw", tcol: 45, tvoice: 150, gpos: 10, hpon: true, hpf: 60, hps: 1, thr: -20, ratio: 3, att: 12, rel: 90, lift: 60, makeup: 2 }),
   P("Supersaw Lead, wide", { tube: "tsol", tcol: 20, tvoice: 210, hpon: true, hpf: 140, hps: 1, thr: -18, ratio: 2, att: 20, rel: 150, m1g: -1.5, m1f: 350, makeup: 3 }),
+  P("Supersaw, OTT lift", { tube: "tsol", tcol: 15, tvoice: 170, hpon: true, hpf: 140, hps: 1, thr: -18, ratio: 2, att: 20, rel: 150, m1g: -1.5, m1f: 350, lift: 45, makeup: 2 }),
   P("Bass DI, tube warmth", { gpos: 10, tube: "at7", tcol: 40, thr: -22, ratio: 4, att: 20, rel: 200, lg: 2, lf: 50, m1g: 1.5, m1f: 800, hpon: true, hpf: 30, hps: 2, makeup: 2.5 }),
   P("Drum Bus, smack", { tube: "ax7", tcol: 35, tvoice: 140, thr: -18, ratio: 4, att: 25, rel: 90, mix: 60, lg: 1.5, lf: 50, hg: 1.5, hf: 15000, makeup: 1 }),
   P("Limiter (catch peaks)", { tcol: 0, thr: -6, ratio: 20, att: 0.5, rel: 150 }),
@@ -1504,8 +1530,9 @@ $("#bSet").addEventListener("click", function () {
 });
 $("#bAbout").addEventListener("click", function () { aboutCard("Purrr Voice Channel", "<p>A tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.</p>"); });
 $("#bHelp").addEventListener("click", function () {
-  openCard("<h2>Quick guide</h2><h3>Signal path</h3><p>Input, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor with de-esser, the EQ (if set to post) and the output level.</p>" +
+  openCard("<h2>Quick guide</h2><h3>Signal path</h3><p>Input, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor, Lift, the de-esser, the EQ (if set to post) and the output level.</p>" +
     "<h3>Views</h3><ul><li><b>EQ:</b> drag the four dots. Double-click a dot to flatten it.</li><li><b>Dynamics:</b> drag the threshold, the ratio end and the expander or gate dot.</li><li><b>Tube:</b> see what the tube does at your level: curve, harmonics, bandwidth.</li><li><b>GR history, Signal flow, Recall notes.</b></li></ul>" +
+    "<h3>Lift</h3><p>OTT style: turns up whatever is quiet compared with the rest of the sound, in three bands. 20 to 40 % adds detail and tail, more gives the big pumped sound. The Dynamics view shows how much each band goes up.</p>" +
     "<h3>Tubes</h3><ul><li>Ten cat tubes on three tube types, from Clean to Heavy; Variation sets how different they are. The Colour knob scales the effect from almost clean to the full voicing.</li><li>Tube voltage Normal adds warmth; High gives more gain and headroom. The change settles over 10 to 20 seconds.</li></ul>" +
     "<h3>Start here</h3><ul><li>Press Play, pick a preset, raise Gain to push the tube, and judge by ear.</li><li>Click Power to hear the sound without the channel. Level match keeps the loudness steady, so you compare tone and not volume.</li></ul><div class='row'><button data-close>Close</button></div>");
 });

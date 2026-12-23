@@ -49,7 +49,7 @@ public:
     void loadSettings(); void saveSettings() const;
 
     // live values for the editor (written on the audio thread, read on the message thread)
-    struct Live { std::atomic<float> inL { 0 }, inR { 0 }, outL { 0 }, outR { 0 }, rms { 0 }, gr { 0 }, eg { 0 }, dgr { 0 }, tubeK { 0 }, lvIn { -120 }, mk { 0 }; std::atomic<int> gopen { 1 }; } live;
+    struct Live { std::atomic<float> inL { 0 }, inR { 0 }, outL { 0 }, outR { 0 }, rms { 0 }, gr { 0 }, eg { 0 }, dgr { 0 }, tubeK { 0 }, lvIn { -120 }, mk { 0 }, liftP { -18 }; std::atomic<float> lift[3] { { 0 }, { 0 }, { 0 } }; std::atomic<int> gopen { 1 }; } live;
     // output samples for the spectrum in the EQ view (single producer, single consumer)
     static constexpr int specN = 8192;
     std::array<float, specN> specBuf {}; std::atomic<int> specW { 0 };
