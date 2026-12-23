@@ -13,7 +13,11 @@ public:
     void paint (juce::Graphics&) override {}
     void resetZoom();
     int heightFor (int width) const;
+    int defaultWidth() const;
+    int layoutIndex() const;
+    int page = 0;   // Huge text: 0 Preamp and Dynamics, 1 EQ and Output
     static constexpr int kDefaultW = 1540;   // 100 % = 70 % of the 2200 px design size (fits a 1080p screen)
+    static constexpr int kDefaultWHuge = 1100;
     struct Content;
 private:
     void timerCallback() override;

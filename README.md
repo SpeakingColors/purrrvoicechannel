@@ -5,6 +5,10 @@
 A tube channel strip plugin in the style of the ART Voice Channel: tube preamp, expander/gate, compressor/limiter, de-esser and a 4 band EQ in one window. Free and open source, VST3 and standalone for Linux, Windows and macOS. By Studio 87.
 
 <p align="center"><img src="docs/plugin-window.png" alt="Purrr Voice Channel plugin window" width="900"></p>
+
+Text size Huge, two panels at a time:
+
+![Huge text size](docs/plugin-window-huge.png)
 <p align="center"><sub>The real plugin window (Linux standalone build, 100 % size).</sub></p>
 
 ## Download
@@ -22,7 +26,7 @@ Version 0.1, first plugin build. The window is the approved mockup (the faceplat
 - **EQ:** 4 bands, plus or minus 15 dB, pre or post dynamics, per-band Q.
 - **Filters:** high-pass and low-pass with a frequency knob and a slope button, 6 to 96 dB per octave.
 - **Voicing:** above 100 % adds body, presence, air, sparkle and mono-safe stereo width with a light detune.
-- **Window:** everything opens inside the plugin window, resizable from every side, three text sizes, three colour looks, info bubbles.
+- **Window:** everything opens inside the plugin window, resizable from every side, four text sizes (up to Huge), three colour looks, info bubbles.
 - **Checking:** gain reduction history, VU and peak meters with a dB scale (the mockup also has before and after with level match).
 
 ## Manual

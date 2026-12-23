@@ -253,7 +253,7 @@ body { user-select:none; -webkit-user-select:none; } textarea, input, select { u
 .lufs { display:flex; gap:8px; align-items:baseline; font-family:var(--f-num); font-size:11px; color:var(--ink-dim); cursor:pointer; border:1px solid var(--line); border-radius:3px; padding:3px 7px; background:var(--disp); } .lufs b { color:var(--ink); font-weight:500; } .lufs i { font-style:normal; font-size:9px; opacity:.7; }
 
 /* ---- text size (Settings): 0 Normal, 1 Large, 2 Extra large. setText() scales every font rule and the displays; here the panels make room. The width stays, the window gets taller ---- */
-#win { height:var(--winH,927px); } .unit { height:var(--winH,927px); }
+#win, .unit { height:var(--winH,927px); width:var(--winW,2200px); }
 html[data-ts] .kl, html[data-ts] .trow .tabs button { letter-spacing:.06em; } html[data-ts] .sec > h3 small, html[data-ts] .sec .xk .kl, html[data-ts] .ledb, html[data-ts] .sw > b { letter-spacing:.02em; }
 html[data-ts] .cn .db, html[data-ts] .cn .l2 { display:none; } html[data-ts] .sec > h3 small { white-space:nowrap; } html[data-ts] .sec .kw { align-content:start; row-gap:0; }
 html[data-ts] .ledb::after { width:40px; height:21px; border-radius:11px; } html[data-ts] .ledb.mini::after { width:30px; height:16px; border-radius:8px; }
@@ -270,6 +270,13 @@ html[data-ts="1"] #sDyn { grid-template-columns:122px 122px 122px 166px; grid-te
 html[data-ts="1"] #sDyn .grm { height:50px; margin-top:18px; } html[data-ts="2"] #sDyn .grm { height:58px; margin-top:22px; }
 html[data-ts="1"] #sEq { grid-template-rows:auto 70px 134px 136px auto; } html[data-ts="2"] #sEq { grid-template-rows:auto 84px 146px 146px auto; }
 html[data-ts="1"] #sOut { grid-template-columns:minmax(0,1fr) 160px; grid-template-rows:auto 134px auto 74px auto auto; } html[data-ts="2"] #sOut { grid-template-columns:minmax(0,1fr) 176px; grid-template-rows:auto 150px auto 86px auto auto; }
+/* Huge: the Extra large rules plus data-pg. Two panels at a time (page a or b) in a window that is almost half as wide, so at the same size on screen everything is much larger */
+.pgs { display:none; } html[data-pg] .trow .pgs { display:flex; width:auto; margin-left:auto; } html[data-pg] .trow .tabs { width:auto; } html[data-pg] .trow .tabs button { flex:none; letter-spacing:.02em; padding:8px 11px; }
+html[data-pg] .pgs button[aria-pressed="true"] { background:#2b2408; border-color:var(--cAcc); color:var(--cAcc); }
+html[data-pg] header.top { gap:12px; } html[data-pg] .brand b { font-size:26px; letter-spacing:.06em; } html[data-pg] .brand small { display:none; } html[data-pg] header.top button { letter-spacing:.03em; } html[data-pg] #sOut, html[data-pg] #sEq { padding-left:14px; padding-right:14px; }
+html[data-pg="a"] #sEq, html[data-pg="a"] #sOut, html[data-pg="b"] #sPre, html[data-pg="b"] #sDyn { display:none; }
+html[data-pg] .plate { min-height:572px; } html[data-pg] .sec .cxr .kv { font-size:16px !important; } html[data-pg] .sec .xk .kw { width:74px; } html[data-pg] .cn { font-size:17px !important; } html[data-pg] .sec .xk .kl { font-size:18px !important; letter-spacing:0; } html[data-pg] .sec .xk .ledb { font-size:17px !important; } html[data-pg] .sec > .kw .knob, html[data-pg] .tbx > .kw .knob { margin-bottom:26px; } html[data-pg] .kw.big .knob { margin-bottom:38px !important; } html[data-pg] #sDyn { grid-template-rows:auto 90px 150px 182px auto; } html[data-pg] #sEq { grid-template-rows:auto 84px 152px 152px auto; } html[data-pg] .sec .cxr { column-gap:4px; } html[data-pg] .slp { width:98px; }
+html[data-pg="a"] .plate { grid-template-columns:482px minmax(0,1fr); } html[data-pg="b"] .plate { grid-template-columns:586px minmax(0,1fr); }
 </style>
 <style>.rig.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:0;border-width:1px 0 0;padding:8px 14px;justify-content:center;flex-wrap:wrap}.rig.dock .lab{display:block;max-width:none;font-size:11px}.rig.dock .note{display:block;margin-left:0}body{padding-bottom:64px}</style>
 <div id="desk"><div id="frame"><div id="win">
@@ -306,6 +313,7 @@ html[data-ts="1"] #sOut { grid-template-columns:minmax(0,1fr) 160px; grid-templa
           <button role="tab" data-view="flow" data-tip="Signal flow of the unit. Click the EQ block to move the EQ before or after the dynamics. Shortcut: 5.">Signal flow</button>
           <button role="tab" data-view="notes" data-tip="Recall notes: write down your hardware settings, the microphone and the room. Saved with the plugin and with presets. Shortcut: 6.">Recall notes</button>
         </nav>
+        <nav class="tabs pgs" aria-label="Panels"><button data-page="a" data-tip="Show the Preamp and Dynamics panels.">Preamp + Dyn</button><button data-page="b" data-tip="Show the EQ and Output panels.">EQ + Output</button></nav>
     <section class="rig" aria-label="Preview rig">
       <span class="lab" data-tip="Preview only: the plugin processes your DAW's audio. Stereo tracks get the same processing on both sides; Voicing above 100 % adds width.">Preview rig</span>
       <div class="grp" id="rigSrc"></div>
@@ -355,7 +363,7 @@ html[data-ts="1"] #sOut { grid-template-columns:minmax(0,1fr) 160px; grid-templa
 <div class="tip" id="tip" hidden></div>
 
 <script>
-var KIT = {key:"voicechannel", W:2200, H:927, ver:"0.9.9"};
+var KIT = {key:"voicechannel", W:2200, H:927, ver:"0.9.10"};
 /* Studio 87 mockup kit: helpers, info bubbles, knobs, selects, toggles, resizable window, modals, presets, frame loop.
    Each mockup sets KIT = { key, W, H } before this file runs. */
 var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -490,14 +498,17 @@ function initWin() {
 }
 
 /* ---------- text size: every font rule of the page grows (small text gets a floor, so nothing stays tiny) and the displays are drawn CK times larger ---------- */
-var TS = 1, TSK = [1, 1.22, 1.45], TSF = [0, 14, 17], TSC = [1, 1.35, 1.6], TSH = [927, 1000, 1100], CK = 1, tsRules = null;
+var TS = 1, TSK = [1, 1.22, 1.45, 1.45], TSF = [0, 14, 17, 19], TSC = [1, 1.35, 1.6, 1.6], TSH = [927, 1000, 1100, 970], TSW = [2200, 2200, 2200, 1240], PG = "a", CK = 1, tsRules = null;
 function fs(px) { return TS && px < 20 ? Math.max(px * TSK[TS], TSF[TS]) : px; }
+// Huge shows two panels at a time: page a is Preamp and Dynamics, page b is EQ and Output
+function setPage(p) { PG = p === "b" ? "b" : "a"; if (TS === 3) document.documentElement.setAttribute("data-pg", PG); $$("[data-page]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-page") === PG)); }); }
 function setText(i, save) {
-  TS = i === 0 || i === 2 ? i : 1; CK = TSC[TS];
-  if (!tsRules) { tsRules = []; [].forEach.call(document.styleSheets, function (s) { var r; try { r = s.cssRules; } catch (e) { return; } [].forEach.call(r, function (q) { if (!q.style || /\.rig|^body|\.card(?!2)|\.tip|data-ts/.test(q.selectorText)) return; var m = /font(?:-size)?:[^;]*?([\d.]+)px/.exec(q.cssText); if (m) tsRules.push([q, +m[1]]); }); }); }
-  tsRules.forEach(function (r) { r[0].style.fontSize = fs(r[1]) + "px"; }); var de = document.documentElement; if (TS) de.setAttribute("data-ts", TS); else de.removeAttribute("data-ts");
+  var hadW = BASE_W; TS = i === 0 || i === 2 || i === 3 ? i : 1; CK = TSC[TS];
+  if (!tsRules) { tsRules = []; [].forEach.call(document.styleSheets, function (s) { var r; try { r = s.cssRules; } catch (e) { return; } [].forEach.call(r, function (q) { if (!q.style || /\.rig|^body|\.card(?!2)|\.tip|data-ts|data-pg/.test(q.selectorText)) return; var m = /font(?:-size)?:[^;]*?([\d.]+)px/.exec(q.cssText); if (m) tsRules.push([q, +m[1]]); }); }); }
+  tsRules.forEach(function (r) { r[0].style.fontSize = fs(r[1]) + "px"; }); var de = document.documentElement; if (TS) de.setAttribute("data-ts", Math.min(TS, 2)); else de.removeAttribute("data-ts"); if (TS !== 3) de.removeAttribute("data-pg"); setPage(PG);
   $$(".grl").forEach(function (e) { e.style.fontSize = fs(10) + "px"; });
-  KIT.H = BASE_H = TSH[TS]; ASPECT = BASE_W / BASE_H; de.style.setProperty("--winH", KIT.H + "px"); layoutWin(); if (save !== false) store(KIT.key + ".text.v1", TS);
+  KIT.H = BASE_H = TSH[TS]; KIT.W = BASE_W = TSW[TS]; ASPECT = BASE_W / BASE_H; de.style.setProperty("--winH", KIT.H + "px"); de.style.setProperty("--winW", KIT.W + "px");
+  if (hadW !== BASE_W) { winScale = Math.min(maxScaleNow(), BASE_W < 2200 ? Math.max(0.6, (window.innerHeight - 130) / BASE_H) : 1); centreWin(); } layoutWin(); var rg = $(".rig.dock"); if (rg) document.body.style.paddingBottom = (rg.offsetHeight + 12) + "px"; if (save !== false) store(KIT.key + ".text.v1", TS);
 }
 
 /* ---------- modal cards ---------- */
@@ -1304,7 +1315,8 @@ function onParam(id, v) {
 }
 var tabs = $$(".tabs button[data-view]"), dtabs = $$(".dtab");
 function setView(v) { if (VIEWS.indexOf(v) < 0) v = "eq"; S.view = v; document.body.setAttribute("data-v", v); tabs.forEach(function (t) { t.setAttribute("aria-pressed", String(t.getAttribute("data-view") === v)); }); dtabs.forEach(function (d) { d.classList.toggle("on", d.getAttribute("data-t") === v); }); $("#hint").style.display = (v === "notes" || v === "tube") ? "none" : ""; }
-tabs.forEach(function (t) { t.addEventListener("click", function () { setParam("view", t.getAttribute("data-view"), true); }); });
+tabs.forEach(function (t) { t.addEventListener("click", function () { var v = t.getAttribute("data-view"); setParam("view", v, true); if (v === "eq") setPage("b"); else if (v === "dyn" || v === "tube") setPage("a"); }); });
+$$("[data-page]").forEach(function (b) { b.addEventListener("click", function () { setPage(b.getAttribute("data-page")); if (PG === "b" && (S.view === "dyn" || S.view === "tube")) setParam("view", "eq", true); else if (PG === "a" && S.view === "eq") setParam("view", "dyn", true); }); });
 document.addEventListener("keydown", function (e) {
   if (!modal.hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === " ") { e.preventDefault(); $("#bPlay").click(); } else if (e.key === "b" || e.key === "B") setParam("byp", !S.byp, true); else if (/^[1-6]$/.test(e.key)) setParam("view", VIEWS[+e.key - 1], true);
@@ -1357,7 +1369,8 @@ function drawEQ(c) {
 /* ---------- Dynamics view ---------- */
 var DY = { lo: -70, hi: 0, drag: "" };
 function dxo(v, w, h) { var m = 34, s = Math.min(w, h) - 2 * m; return [m + (v - DY.lo) / (DY.hi - DY.lo) * s, m, s]; }
-function dyxy(inp, out, w, h) { var m = 34, s = Math.min(w, h) - 2 * m, ox = (w - s) / 2; return [ox + (inp - DY.lo) / (DY.hi - DY.lo) * s, h - m - (out - DY.lo) / (DY.hi - DY.lo) * s, s, ox]; }
+/* a narrow window gets a wide graph on the left: s is its height, the fifth value its width */
+function dyxy(inp, out, w, h) { var m = 34, nw = w < 1000, s = Math.min(w, h) - (nw ? 58 : 2 * m), sx = nw ? w * 0.52 : s, ox = nw ? 62 : (w - s) / 2; return [ox + (inp - DY.lo) / (DY.hi - DY.lo) * sx, h - m - (out - DY.lo) / (DY.hi - DY.lo) * s, s, ox, sx]; }
 /* The gate threshold is a level at the plugin input; this view's axis is the level after Gain and input trim. */
 function gateX(v) { return v + 0.6 * S.gpos - (S.pad ? 20 : 0) + 1.5 * (E.tubeK || 0) + S.itrim; }
 /* Lift for a steady tone of this peak level in the middle band, the same curve as the engine */
@@ -1370,31 +1383,31 @@ function transfer(inp) {
   return out;
 }
 function drawDyn(c) {
-  var g = c.g, w = c.w, h = c.h, i, p0 = dyxy(DY.lo, DY.lo, w, h), s = p0[2], ox = p0[3]; g.fillStyle = CC["--disp"]; g.fillRect(0, 0, w, h);
+  var g = c.g, w = c.w, h = c.h, i, p0 = dyxy(DY.lo, DY.lo, w, h), s = p0[2], ox = p0[3], sx = p0[4], nw = w < 1000; g.fillStyle = CC["--disp"]; g.fillRect(0, 0, w, h);
   g.strokeStyle = CC["--grid"]; g.lineWidth = 1; g.beginPath();
-  for (var v = -70; v <= 0; v += 10) { var a = dyxy(v, DY.lo, w, h), b = dyxy(DY.lo, v, w, h); g.moveTo(a[0], a[1]); g.lineTo(a[0], a[1] - s); g.moveTo(b[0], b[1]); g.lineTo(b[0] + s, b[1]); txt(g, String(v), a[0], a[1] + 14, CC["--ink-dim"], "center", 10); txt(g, String(v), b[0] - 6, b[1] + 3, CC["--ink-dim"], "right", 10); } g.stroke();
-  txt(g, "input dB", ox + s / 2, h - 6, CC["--ink-dim"], "center", 11); g.save(); g.translate(ox - 26, h / 2); g.rotate(-Math.PI / 2); txt(g, "output dB", 0, 0, CC["--ink-dim"], "center", 11); g.restore();
+  for (var v = -70; v <= 0; v += 10) { var a = dyxy(v, DY.lo, w, h), b = dyxy(DY.lo, v, w, h); g.moveTo(a[0], a[1]); g.lineTo(a[0], a[1] - s); g.moveTo(b[0], b[1]); g.lineTo(b[0] + sx, b[1]); txt(g, String(v), a[0], a[1] + 14, CC["--ink-dim"], "center", 10); if (!nw || v % 20 === 0) txt(g, String(v), b[0] - 6, b[1] + 3, CC["--ink-dim"], "right", 10); } g.stroke();
+  txt(g, "input dB", ox + sx / 2, h - 6, CC["--ink-dim"], "center", 11); g.save(); g.translate(ox - (nw ? 38 : 26), h / 2); g.rotate(-Math.PI / 2); txt(g, "output dB", 0, 0, CC["--ink-dim"], "center", 11); g.restore();
   var u0 = dyxy(DY.lo, DY.lo, w, h), u1 = dyxy(0, 0, w, h); g.strokeStyle = CC["--ink-dim"]; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(u0[0], u0[1]); g.lineTo(u1[0], u1[1]); g.stroke(); g.setLineDash([]);
   g.lineWidth = 2.6; g.strokeStyle = CC["--cAcc"]; g.beginPath(); for (i = 0; i <= 240; i++) { var iv = DY.lo + i / 240 * 70, ov = clamp(transfer(iv), DY.lo, 0), pp = dyxy(iv, ov, w, h); if (i) g.lineTo(pp[0], pp[1]); else g.moveTo(pp[0], pp[1]); } g.stroke();
   var th = dyxy(S.thr, S.thr, w, h), re = dyxy(0, transfer(0), w, h), gx = clamp(gateX(S.ethr), -70, 0), ex = dyxy(gx, gx, w, h);
   if (S.ratio > 1.05) { g.beginPath(); g.arc(th[0], th[1], 8, 0, 7); g.fillStyle = CC["--cAcc"]; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(re[0], re[1], 7, 0, 7); g.fillStyle = CC["--cR"]; g.fill(); g.stroke(); txt(g, "thr " + S.thr.toFixed(1), th[0] + 12, th[1] + (TS ? 20 : -8), CC["--cAcc"], "left", 11); txt(g, S.ratio >= 19.9 ? "20:1" : S.ratio.toFixed(1) + ":1", re[0] - 10, re[1] - 10, CC["--cR"], "right", 11); }
-  else { g.beginPath(); g.arc(th[0], th[1], 8, 0, 7); g.fillStyle = CC["--ink-dim"]; g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; txt(g, "compressor off (ratio fully left)", th[0] + 12, th[1] - 8, CC["--ink-dim"], "left", 11); }
+  else { g.beginPath(); g.arc(th[0], th[1], 8, 0, 7); g.fillStyle = CC["--ink-dim"]; g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; txt(g, nw ? "compressor off" : "compressor off (ratio fully left)", th[0] + 12, th[1] - 8, CC["--ink-dim"], "left", 11); }
   if (S.eon) { g.beginPath(); g.arc(ex[0], ex[1], 8, 0, 7); g.fillStyle = CC["--cM"]; g.fill(); g.strokeStyle = "#000"; g.lineWidth = 2; g.stroke(); txt(g, (S.emode === "gate" ? "gate " : "expander ") + S.ethr.toFixed(1), ex[0] + 12, ex[1] - 8, CC["--cM"], "left", 11); }
   else { g.beginPath(); g.arc(ex[0], ex[1], 8, 0, 7); g.fillStyle = CC["--ink-dim"]; g.globalAlpha = .55; g.fill(); g.globalAlpha = 1; txt(g, "expander / gate off", ex[0] + 12, ex[1] - 8, CC["--ink-dim"], "left", 11); }
   if (E.playing) { var li = clamp(E.lvIn + totalGain() + S.itrim, DY.lo, 0), lo = clamp(li - E.gr - E.egr + (E.x && E.x.lift ? E.x.lift[1] - 0.03 * S.lift : 0), DY.lo, 0), lp = dyxy(li, lo, w, h); g.beginPath(); g.arc(lp[0], lp[1], 5, 0, 7); g.fillStyle = CC["--ink"]; g.fill(); }
   /* Lift meters: how much each band is turned up now */
-  var lx = ox + s + 240, on = S.lift > 0, lv = on && E.playing && E.x && E.x.lift ? E.x.lift : [0, 0, 0], lt = h - 34 - s + 16, lb = h - 34; if (lx + 150 < w) {
-    txt(g, on ? "LIFT " + Math.round(S.lift) + " %, dB up per band" : "lift off", lx, h - 34 - s + 2, on ? CC["--cL"] : CC["--ink-dim"], "left", 11);
+  var lx = nw ? w - 160 : ox + s + 240, on = S.lift > 0, lv = on && E.playing && E.x && E.x.lift ? E.x.lift : [0, 0, 0], lt = h - 34 - s + 16, lb = h - 34; if (lx + 150 < w) {
+    txt(g, on ? "LIFT " + Math.round(S.lift) + (nw ? " %, dB up" : " %, dB up per band") : "lift off", lx, h - 34 - s + 2, on ? CC["--cL"] : CC["--ink-dim"], "left", 11);
     for (i = 0; i <= 18; i += 6) { var yy = lb - i / 18 * (lb - lt); g.strokeStyle = CC["--grid"]; g.lineWidth = 1; g.beginPath(); g.moveTo(lx, yy); g.lineTo(lx + 132, yy); g.stroke(); txt(g, i ? "+" + i : "0", lx - 6, yy + 3, CC["--ink-dim"], "right", 10); }
     ["low", "mid", "high"].forEach(function (nm, b) { var bx = lx + 6 + b * 44, bh = clamp(lv[b] / 18, 0, 1) * (lb - lt); g.fillStyle = CC["--panel-2"]; g.fillRect(bx, lt, 30, lb - lt); g.fillStyle = CC["--cL"]; g.fillRect(bx, lb - bh, 30, bh); txt(g, nm, bx + 15, h - 20, on ? CC["--cL"] : CC["--ink-dim"], "center", 11); if (on) txt(g, "+" + lv[b].toFixed(1), bx + 15, h - 6, CC["--cAcc"], "center", 10); }); }
-  if (S.ds > 1) txt(g, "de-esser " + Math.round(S.ds) + " % at " + fmtHz(S.dsf), ox + 6, 16, CC["--cR"], "left", 11);
+  if (S.ds > 1) txt(g, "de-esser " + Math.round(S.ds) + " % at " + fmtHz(S.dsf), ox + 6, nw ? 13 : 16, CC["--cR"], "left", 11);
 }
 (function () {
   var cv = $("#cvDY");
   function pick(p, w, h) { var th = dyxy(S.thr, S.thr, w, h), re = dyxy(0, transfer(0), w, h), gx = clamp(gateX(S.ethr), -70, 0), ex = dyxy(gx, gx, w, h), cand = [["thr", th], ["ratio", re], ["ethr", ex]], best = "", bd = 900; cand.forEach(function (c) { var d = (c[1][0] - p[0]) * (c[1][0] - p[0]) + (c[1][1] - p[1]) * (c[1][1] - p[1]); if (d < bd) { bd = d; best = c[0]; } }); return best; }
   cv.addEventListener("pointerdown", function (e) { var p = dpt(cv, e); DY.drag = pick(p, cv.clientWidth / CK, cv.clientHeight / CK); if (DY.drag) { cv.setPointerCapture(e.pointerId); hideTip(); } });
   cv.addEventListener("pointermove", function (e) {
-    if (!DY.drag) return; var p = dpt(cv, e), w = cv.clientWidth / CK, h = cv.clientHeight / CK, a = dyxy(DY.lo, DY.lo, w, h), s = a[2], inv = DY.lo + (p[0] - a[3]) / s * 70, outv = DY.lo + (a[1] - p[1]) / s * 70;
+    if (!DY.drag) return; var p = dpt(cv, e), w = cv.clientWidth / CK, h = cv.clientHeight / CK, a = dyxy(DY.lo, DY.lo, w, h), s = a[2], inv = DY.lo + (p[0] - a[3]) / a[4] * 70, outv = DY.lo + (a[1] - p[1]) / s * 70;
     if (DY.drag === "thr") setParam("thr", clamp(Math.round(inv * 2) / 2, -64, -4), true);
     else if (DY.drag === "ethr") setParam("ethr", clamp(Math.round((inv - gateX(0)) * 2) / 2, -80, 0), true);
     else { var d = outv - S.thr; setParam("ratio", d < 0.4 ? 20 : clamp(Math.round((0 - S.thr) / Math.max(0.3, d) * 10) / 10, 1, 20), true); }
@@ -1419,14 +1432,14 @@ function drawTube(c) {
     g.fillStyle = i % 2 === 1 ? CC["--cM"] : CC["--cL"]; g.fillRect(bx, by, bw, bh); txt(g, "H" + (i + 1), bx + bw / 2, base + 14, CC["--ink-dim"], "center", 11); txt(g, dbc < -89 ? "-90" : dbc.toFixed(0), bx + bw / 2, by - 4, CC["--ink"], "center", 10); }
   txt(g, "even (H2, H4) sound warm, odd (H3, H5) sound edgy. THD " + (Math.sqrt(thd) * 100).toFixed(2) + " %", hx, base + 32, CC["--ink-dim"], "left", 11);
   var fy = base + 54, fh = h - 30 - fy - 8; if (fh > 14) { txt(g, "Bandwidth", hx, fy, CC["--ink-dim"], "left", 11); g.strokeStyle = CC["--cAcc"]; g.lineWidth = 2; g.beginPath(); for (i = 0; i <= 100; i++) { var f = 20 * Math.pow(1000, i / 100), m = 20 * Math.log10(1 / Math.sqrt(1 + Math.pow(f / T.fc, 2))), px = hx + i / 100 * hw, py = fy + 8 + clamp(-m / 12, 0, 1) * fh; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); txt(g, "-3 dB at " + fmtHz(T.fc), hx + hw, fy, CC["--cAcc"], "right", 11); }
-  txt(g, "Active tube: " + t.name + " (" + t.eu + ")  ·  " + t.rate + "  ·  Voicing " + S.tvoice + " %  ·  Colour " + S.tcol + " %  ·  voltage " + (S.tvolt === "high" ? "HIGH" : "NORMAL") + (E.tubeK > 0.02 && E.tubeK < 0.98 ? " (settling)" : ""), w - 14, h - 8, CC["--cAcc"], "right", 12);
+  if (w >= 1000) txt(g, "Active tube: " + t.name + " (" + t.eu + ")  ·  " + t.rate + "  ·  Voicing " + S.tvoice + " %  ·  Colour " + S.tcol + " %  ·  voltage " + (S.tvolt === "high" ? "HIGH" : "NORMAL") + (E.tubeK > 0.02 && E.tubeK < 0.98 ? " (settling)" : ""), w - 14, h - 8, CC["--cAcc"], "right", 12);
 }
 
 /* ---------- GR history ---------- */
 function drawGH(c) {
   var g = c.g, w = c.w, h = c.h, i, m = 40, top = 16, bot = h - 20; g.fillStyle = CC["--disp"]; g.fillRect(0, 0, w, h);
   g.strokeStyle = CC["--grid"]; g.beginPath(); for (var d = 0; d <= 24; d += 6) { var y = top + d / 24 * (bot - top); g.moveTo(m, y); g.lineTo(w - 14, y); txt(g, d ? "-" + d : "0", m - 6, y + 3, CC["--ink-dim"], "right", 10); } g.stroke(); txt(g, "last 8 seconds, dB of gain reduction", m, 11, CC["--ink-dim"], "left", 11);
-  [[E.gh, CC["--cAcc"], "compressor"], [E.eh, CC["--cM"], "expander / gate"], [E.dh, CC["--cR"], "de-esser"]].forEach(function (s, k) { var a = s[0]; g.beginPath(); g.moveTo(m, top); for (i = 0; i < a.length; i++) g.lineTo(m + i / 190 * (w - m - 14), top + clamp(a[i] / 24, 0, 1) * (bot - top)); g.lineTo(m + (a.length - 1) / 190 * (w - m - 14), top); g.closePath(); g.globalAlpha = .35; g.fillStyle = s[1]; g.fill(); g.globalAlpha = 1; g.strokeStyle = s[1]; g.lineWidth = 2; g.stroke(); txt(g, s[2], w - 20 - k * 110, bot + 14, s[1], "right", 11); });
+  [[E.gh, CC["--cAcc"], "compressor"], [E.eh, CC["--cM"], "expander / gate"], [E.dh, CC["--cR"], "de-esser"]].forEach(function (s, k) { var a = s[0]; g.beginPath(); g.moveTo(m, top); for (i = 0; i < a.length; i++) g.lineTo(m + i / 190 * (w - m - 14), top + clamp(a[i] / 24, 0, 1) * (bot - top)); g.lineTo(m + (a.length - 1) / 190 * (w - m - 14), top); g.closePath(); g.globalAlpha = .35; g.fillStyle = s[1]; g.fill(); g.globalAlpha = 1; g.strokeStyle = s[1]; g.lineWidth = 2; g.stroke(); txt(g, s[2], w - 20 - k * 120, bot + 14, s[1], "right", 11); });
 }
 
 /* ---------- Signal flow ---------- */
@@ -1436,14 +1449,15 @@ function drawFL(c) {
   var bl = [["Input", "preamp input" + (S.pad ? ", pad" : ""), 1, ""], ["Preamp+tube", (TIDX[S.tube] || TIDX.ax7).name + ", " + fmtDb(totalGain()), 1, "pre"], ["Insert", "hardware only", 0, ""]];
   var eqb = ["EQ", off ? "bypassed" : "4 band", !off, "eq"], exb = ["Exp / gate", S.eon ? (S.emode === "gate" ? "gate" : "1:" + S.erat.toFixed(1)) : "off", S.eon, ""], cpb = ["Comp, Lift, de-ess", [S.ratio > 1.05 ? S.ratio.toFixed(1) + ":1" : "", S.lift > 0 ? "lift " + Math.round(S.lift) + " %" : "", S.ds > 1 ? "de-ess" : ""].filter(Boolean).join(", ") || "off", S.ratio > 1.05 || S.ds > 1 || S.lift > 0, ""];
   var seq = bl.concat(pre ? [eqb, exb, cpb] : [exb, cpb, eqb]).concat([["Limiter", S.lim ? "-1 dBFS" : "off", S.lim, ""], ["Output level", fmtDb(S.out), 1, ""], ["Out", "to the DAW", 1, ""]]);
-  var n = seq.length, bwid = (w - 40) / n - 8, y = h / 2 - 34; if (bwid < 70) bwid = 70;
+  var n = seq.length, two = w < 1000, per = two ? 5 : n, bh = two ? 50 : 68, bwid = (w - 40) / per - 8, y0 = two ? 8 : h / 2 - 34, y; if (bwid < 70) bwid = 70;   // narrow window: two rows
   seq.forEach(function (b, i) {
-    var x = 20 + i * (bwid + 8); g.fillStyle = b[2] ? "#10211f" : "#1a1a1f"; g.strokeStyle = b[3] === "eq" ? CC["--cM"] : b[2] ? CC["--cL"] : CC["--line"]; if (b[0] === "Insert") g.setLineDash([4, 4]); g.lineWidth = 2; g.fillRect(x, y, bwid, 68); g.strokeRect(x, y, bwid, 68); g.setLineDash([]);
-    txt(g, b[0], x + bwid / 2, y + 26, b[2] ? CC["--ink"] : CC["--ink-dim"], "center", 12, bwid - 8); txt(g, b[1], x + bwid / 2, y + 48, CC["--ink-dim"], "center", 10, bwid - 8);
-    if (i) { g.strokeStyle = CC["--ink-dim"]; g.beginPath(); g.moveTo(x - 8, y + 34); g.lineTo(x, y + 34); g.stroke(); }
-    FLB.push([x, y, bwid, 68, b[3]]);
+    var x = 20 + (i % per) * (bwid + 8); y = y0 + (i >= per ? bh + 10 : 0); g.fillStyle = b[2] ? "#10211f" : "#1a1a1f"; g.strokeStyle = b[3] === "eq" ? CC["--cM"] : b[2] ? CC["--cL"] : CC["--line"]; if (b[0] === "Insert") g.setLineDash([4, 4]); g.lineWidth = 2; g.fillRect(x, y, bwid, bh); g.strokeRect(x, y, bwid, bh); g.setLineDash([]);
+    txt(g, b[0], x + bwid / 2, y + (two ? 21 : 26), b[2] ? CC["--ink"] : CC["--ink-dim"], "center", 12, bwid - 8); txt(g, b[1], x + bwid / 2, y + (two ? 38 : 48), CC["--ink-dim"], "center", 10, bwid - 8);
+    if (i % per) { g.strokeStyle = CC["--ink-dim"]; g.beginPath(); g.moveTo(x - 8, y + bh / 2); g.lineTo(x, y + bh / 2); g.stroke(); }
+    FLB.push([x, y, bwid, bh, b[3]]);
   });
-  txt(g, "Click the EQ block to move the EQ " + (pre ? "after" : "before") + " the dynamics.", 20, y + 100, CC["--ink-dim"], "left", 12);
+  txt(g, "Click the EQ block to move the EQ " + (pre ? "after" : "before") + " the dynamics.", 20, two ? h - 10 : y + 100, CC["--ink-dim"], "left", 12);
+  if (two) return;
   txt(g, "Order of the expander or gate and the compressor inside the dynamics block is our assumption: the manual text does not state it.", 20, y + 120, CC["--cAcc"], "left", 11);
   txt(g, "The hardware insert (mic preamp output and insert input) sits before the EQ position switch. It has no plugin equivalent.", 20, y + 138, CC["--ink-dim"], "left", 11);
 }
@@ -1480,7 +1494,7 @@ function drawMeters(c) {
     g.globalAlpha = 1; var px = x0 + clamp((r[2] - lo) / (0 - lo), 0, 1) * (x1 - x0); g.fillStyle = CC["--ink"]; g.fillRect(px - 1, y - 1, 2, rh + 2);
     var clip = r[2] > -0.2; g.globalAlpha = clip ? 1 : 0.2; g.fillStyle = CC["--cR"]; g.fillRect(x1 + 8, y, 38, rh); g.globalAlpha = 1; if (k === 0) txt(g, "CLIP", x1 + 27, y + rh / 2 + 3, clip ? "#fff" : CC["--ink-dim"], "center", 9);
   });
-  [-50, -40, -30, -20, -10, -5, 0].forEach(function (d) { if (TS && d === -5 || TS === 2 && [-40, -20, 0].indexOf(d) < 0) return; var x = x0 + (d - lo) / (0 - lo) * (x1 - x0); txt(g, String(d), x, h - 3, d === -20 ? CC["--cAcc"] : CC["--ink-dim"], "center", 9); });
+  [-50, -40, -30, -20, -10, -5, 0].forEach(function (d) { if (TS && d === -5 || TS >= 2 && [-40, -20, 0].indexOf(d) < 0) return; var x = x0 + (d - lo) / (0 - lo) * (x1 - x0); txt(g, String(d), x, h - 3, d === -20 ? CC["--cAcc"] : CC["--ink-dim"], "center", 9); });
 }
 function drawVU(c) {
   var g = c.g, w = c.w, h = c.h; g.fillStyle = "#e9dfb8"; g.fillRect(0, 0, w, h); var cx = w / 2, cy = h + 22, R = h + 2;
@@ -1557,7 +1571,7 @@ $("#bSet").addEventListener("click", function () {
   settingsCard(); var cur = store(KIT.key + ".look.v1") || "purr", row = document.createElement("div"); row.className = "set";
   row.innerHTML = "<span>Look (colour theme)</span><select id=\"sLook\">" + LOOKS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === cur ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select>";
   var sets = $$(".set", card), last = sets[sets.length - 1]; last.parentNode.insertBefore(row, last.nextSibling); $("#sLook").addEventListener("change", function (e) { setLook(e.target.value); });
-  var tr = document.createElement("div"); tr.className = "set"; tr.innerHTML = "<span>Text size (the window gets taller, not wider)</span><span style='display:flex;gap:6px;flex:none'>" + ["Normal", "Large", "Extra large"].map(function (n, i) { return "<button data-ts='" + i + "' aria-pressed='" + (i === TS) + "'>" + n + "</button>"; }).join("") + "</span>";
+  var tr = document.createElement("div"); tr.className = "set"; tr.innerHTML = "<span>Text size (Huge shows two panels at a time)</span><span style='display:flex;gap:6px;flex:none'>" + ["Normal", "Large", "Extra large", "Huge"].map(function (n, i) { return "<button data-ts='" + i + "' aria-pressed='" + (i === TS) + "'>" + n + "</button>"; }).join("") + "</span>";
   row.parentNode.insertBefore(tr, row.nextSibling); $$("[data-ts]", tr).forEach(function (b) { b.addEventListener("click", function () { setText(+b.getAttribute("data-ts")); $$("[data-ts]", tr).forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); }); }); });
 });
 $("#bAbout").addEventListener("click", function () { aboutCard("Purrr Voice Channel", "<p>A tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.</p>"); });
@@ -1569,7 +1583,7 @@ $("#bHelp").addEventListener("click", function () {
     "<h3>Start here</h3><ul><li>Press Play, pick a preset, raise Gain to push the tube, and judge by ear.</li><li>Click Power to hear the sound without the channel. Level match keeps the loudness steady, so you compare tone and not volume.</li></ul><div class='row'><button data-close>Close</button></div>");
 });
 setView("eq"); UI.tube(S.tube); onParam("gpos", S.gpos); initWin();
-(function () { var q = /[?&]ts=([012])/.exec(location.search), t = store(KIT.key + ".text.v1"); setText(q ? +q[1] : t === 0 || t === 2 ? t : 1, false); })();
+(function () { var q = /[?&]ts=([0-3])/.exec(location.search), t = store(KIT.key + ".text.v1"); setText(q ? +q[1] : t === 0 || t === 2 || t === 3 ? t : 1, false); if (/[?&]pg=b/.test(location.search)) setPage("b"); })();
 
 </script>
 

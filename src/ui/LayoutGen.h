@@ -2,20 +2,19 @@
 #pragma once
 namespace pvc::layout {
 struct R { int x, y, w, h; };
-constexpr int W = 2200;
 struct Knob { const char* id; R r, v; unsigned col; bool big; float f; };
 struct Led { const char* id; R r; bool mini; const char* txt; float f; };
 struct Sw { const char* id; R r, lu, ru, lt, rt; const char* ls; const char* rs; float f; };
 struct Tab { const char* v; R r; };
-// one layout per text size: 0 Normal, 1 Large, 2 Extra large. The f values are font sizes in CSS pixels
+// one layout per text size: 0 Normal, 1 Large, 2 Extra large, 3 and 4 the two pages of Huge (what a page does not show has an empty rectangle). The f values are font sizes in CSS pixels
 struct Lay {
-    int ts, H; float ck;   // ck: how much larger the displays are drawn
+    int ts, W, H; float ck;   // ck: how much larger the displays are drawn
     Knob knobs[31]; Led leds[12]; Sw sws[6]; Tab tabs[6];
-    R bAbout, bHelp, bSet, cvGR, cvM, cvVU, disp, gTot, hint, hpsB, lpsB, pMore, pName, pNext, pPrev, pSave, relC0, relC1, relC2, ro, settleB, settleT, tDots, tLine, tRate, tubeSel;
+    R bAbout, bHelp, bSet, cvGR, cvM, cvVU, disp, gTot, hint, hpsB, lpsB, pMore, pName, pNext, pPrev, pSave, pageA, pageB, relC0, relC1, relC2, ro, settleB, settleT, tDots, tLine, tRate, tubeSel;
     float f_pName, f_gTot, f_tRate, f_tLine, f_tLineS, f_settleT, f_hpsB, f_tubeSel, f_relC0, f_ro, f_roRow, f_tab;
 };
-inline const Lay lays[3] = {
-{ 0, 927, 1.0f,
+inline const Lay lays[5] = {
+{ 0, 2200, 927, 1.0f,
   {
     { "gpos", { 101, 533, 77, 77 }, { 112, 632, 55, 16 }, 0xff02ebba, true, 12.00f },
     { "imp", { 113, 660, 53, 53 }, { 96, 735, 86, 16 }, 0xff02ebba, false, 12.00f },
@@ -92,6 +91,8 @@ inline const Lay lays[3] = {
   { 1742, 17, 29, 32 },   // pNext
   { 398, 17, 29, 32 },   // pPrev
   { 1777, 17, 51, 32 },   // pSave
+  { 0, 0, 0, 0 },   // pageA
+  { 0, 0, 0, 0 },   // pageB
   { 651, 708, 18, 9 },   // relC0
   { 701, 708, 30, 9 },   // relC1
   { 636, 758, 30, 9 },   // relC2
@@ -103,7 +104,7 @@ inline const Lay lays[3] = {
   { 286, 533, 26, 14 },   // tRate
   { 220, 551, 144, 21 },   // tubeSel
   14.00f, 11.00f, 11.00f, 14.00f, 9.50f, 10.00f, 10.00f, 11.00f, 9.00f, 11.00f, 18.00f, 13.00f },
-{ 1, 1000, 1.35f,
+{ 1, 2200, 1000, 1.35f,
   {
     { "gpos", { 101, 540, 77, 77 }, { 106, 647, 66, 19 }, 0xff02ebba, true, 14.64f },
     { "imp", { 113, 683, 53, 53 }, { 87, 766, 103, 19 }, 0xff02ebba, false, 14.64f },
@@ -180,6 +181,8 @@ inline const Lay lays[3] = {
   { 1691, 18, 30, 35 },   // pNext
   { 405, 18, 30, 35 },   // pPrev
   { 1727, 18, 56, 35 },   // pSave
+  { 0, 0, 0, 0 },   // pageA
+  { 0, 0, 0, 0 },   // pageB
   { 667, 739, 22, 14 },   // relC0
   { 721, 739, 33, 14 },   // relC1
   { 657, 795, 29, 15 },   // relC2
@@ -191,7 +194,7 @@ inline const Lay lays[3] = {
   { 294, 531, 34, 18 },   // tRate
   { 220, 553, 160, 25 },   // tubeSel
   17.08f, 14.00f, 14.00f, 17.08f, 14.00f, 14.00f, 14.00f, 14.00f, 14.00f, 14.00f, 22.00f, 15.86f },
-{ 2, 1100, 1.6f,
+{ 2, 2200, 1100, 1.6f,
   {
     { "gpos", { 101, 595, 77, 77 }, { 100, 709, 77, 23 }, 0xff02ebba, true, 17.40f },
     { "imp", { 117, 749, 53, 53 }, { 83, 839, 121, 23 }, 0xff02ebba, false, 17.40f },
@@ -268,6 +271,8 @@ inline const Lay lays[3] = {
   { 1638, 17, 31, 39 },   // pNext
   { 462, 17, 31, 39 },   // pPrev
   { 1676, 17, 63, 39 },   // pSave
+  { 0, 0, 0, 0 },   // pageA
+  { 0, 0, 0, 0 },   // pageB
   { 700, 816, 26, 17 },   // relC0
   { 758, 816, 40, 17 },   // relC1
   { 688, 872, 36, 18 },   // relC2
@@ -279,5 +284,185 @@ inline const Lay lays[3] = {
   { 308, 586, 41, 22 },   // tRate
   { 220, 612, 182, 28 },   // tubeSel
   20.30f, 17.00f, 17.00f, 20.30f, 17.00f, 17.00f, 17.00f, 17.00f, 17.00f, 17.00f, 26.00f, 18.85f },
+{ 3, 1240, 970, 1.6f,
+  {
+    { "gpos", { 101, 441, 77, 77 }, { 97, 562, 84, 25 }, 0xff02ebba, true, 19.00f },
+    { "imp", { 123, 604, 53, 53 }, { 83, 701, 132, 25 }, 0xff02ebba, false, 19.00f },
+    { "tvoice", { 95, 791, 38, 38 }, { 84, 855, 60, 25 }, 0xffffd100, false, 19.00f },
+    { "tcol", { 182, 791, 38, 38 }, { 182, 855, 36, 25 }, 0xffffd100, false, 19.00f },
+    { "tvar", { 268, 791, 38, 38 }, { 263, 855, 48, 25 }, 0xffffd100, false, 19.00f },
+    { "thr", { 575, 528, 53, 53 }, { 553, 625, 96, 25 }, 0xffffd100, false, 19.00f },
+    { "ratio", { 720, 528, 53, 53 }, { 728, 625, 36, 25 }, 0xffffd100, false, 19.00f },
+    { "ds", { 865, 528, 53, 53 }, { 873, 625, 36, 25 }, 0xffff1383, false, 19.00f },
+    { "att", { 575, 678, 53, 53 }, { 571, 775, 60, 25 }, 0xffffd100, false, 19.00f },
+    { "rel", { 726, 678, 53, 53 }, { 717, 775, 72, 25 }, 0xffffd100, false, 19.00f },
+    { "dsf", { 865, 678, 53, 53 }, { 843, 775, 96, 25 }, 0xffff1383, false, 19.00f },
+    { "ethr", { 1065, 678, 53, 53 }, { 1074, 775, 36, 25 }, 0xffa43dff, false, 19.00f },
+    { "erange", { 1012, 851, 38, 38 }, { 995, 915, 72, 25 }, 0xffa43dff, false, 19.00f },
+    { "erel", { 1100, 851, 38, 38 }, { 1089, 915, 60, 25 }, 0xffa43dff, false, 19.00f },
+    { "itrim", { 563, 852, 38, 38 }, { 551, 916, 61, 21 }, 0xff02ebba, false, 16.00f },
+    { "makeup", { 641, 852, 38, 38 }, { 624, 916, 71, 21 }, 0xff02ebba, false, 16.00f },
+    { "mix", { 777, 852, 38, 38 }, { 771, 916, 51, 21 }, 0xffffd100, false, 16.00f },
+    { "lift", { 912, 852, 38, 38 }, { 916, 916, 31, 21 }, 0xff02ebba, false, 16.00f },
+    { "m1f", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 12.00f },
+    { "m2f", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffff1383, false, 12.00f },
+    { "lg", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xff02ebba, false, 12.00f },
+    { "lq", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xff02ebba, false, 10.00f },
+    { "m1g", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 12.00f },
+    { "m1q", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 10.00f },
+    { "m2g", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffff1383, false, 12.00f },
+    { "m2q", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffff1383, false, 10.00f },
+    { "hg", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffa43dff, false, 12.00f },
+    { "hq", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffa43dff, false, 10.00f },
+    { "hpf", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 10.00f },
+    { "lpf", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 10.00f },
+    { "out", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xff02ebba, true, 12.00f },
+  }, {
+    { "pad", { 438, 441, 63, 50 }, false, "Pad -20", 19.00f },
+    { "ph", { 440, 503, 59, 50 }, false, "Invert", 19.00f },
+    { "lc", { 434, 565, 70, 50 }, false, "Low cut", 19.00f },
+    { "lmt", { 442, 627, 54, 70 }, false, "Levelmatch", 19.00f },
+    { "tnoise", { 337, 803, 56, 61 }, true, "Vintagenoise", 17.00f },
+    { "arel", { 690, 802, 40, 44 }, true, "Auto", 19.00f },
+    { "hwr", { 738, 802, 77, 44 }, true, "HW range", 19.00f },
+    { "amk", { 701, 863, 54, 61 }, true, "Automakeup", 17.00f },
+    { "lim", { 837, 861, 53, 61 }, true, "TPlimiter", 17.00f },
+    { "hpon", { 0, 0, 0, 0 }, true, "High pass", 8.50f },
+    { "lpon", { 0, 0, 0, 0 }, true, "Low pass", 8.50f },
+    { "byp", { 0, 0, 0, 0 }, false, "Power", 13.00f },
+  }, {
+    { "tvolt", { 297, 638, 50, 27 }, { 263, 660, 14, 4 }, { 359, 660, 14, 4 }, { 245, 639, 49, 19 }, { 350, 639, 30, 19 }, "normal", "high", 19.00f },
+    { "emode", { 1060, 573, 50, 27 }, { 1024, 595, 14, 4 }, { 1122, 595, 14, 4 }, { 1006, 574, 52, 19 }, { 1113, 574, 31, 19 }, "expand", "gate", 19.00f },
+    { "eqpos", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, "post comp", "pre comp", 10.00f },
+    { "eqbyp", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, "active", "bypass", 10.00f },
+    { "lf", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, "50Hz", "150Hz", 10.00f },
+    { "hf", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, "5KHz", "15KHz", 10.00f },
+  }, {
+    { "eq", { 44, 74, 42, 41 } },
+    { "dyn", { 92, 74, 94, 41 } },
+    { "tube", { 191, 74, 60, 41 } },
+    { "gr", { 257, 74, 105, 41 } },
+    { "flow", { 368, 74, 117, 41 } },
+    { "notes", { 490, 74, 126, 41 } },
+  },
+  { 1040, 12, 156, 39 },   // bAbout
+  { 869, 12, 66, 39 },   // bHelp
+  { 941, 12, 93, 39 },   // bSet
+  { 546, 453, 623, 56 },   // cvGR
+  { 0, 0, 0, 0 },   // cvM
+  { 0, 0, 0, 0 },   // cvVU
+  { 44, 123, 1152, 255 },   // disp
+  { 385, 398, 130, 25 },   // gTot
+  { 45, 299, 1150, 40 },   // hint
+  { 0, 0, 0, 0 },   // hpsB
+  { 0, 0, 0, 0 },   // lpsB
+  { 813, 12, 44, 39 },   // pMore
+  { 380, 10, 326, 43 },   // pName
+  { 712, 12, 30, 39 },   // pNext
+  { 344, 12, 30, 39 },   // pPrev
+  { 748, 12, 59, 39 },   // pSave
+  { 951, 74, 125, 41 },   // pageA
+  { 1082, 74, 114, 41 },   // pageB
+  { 704, 668, 26, 17 },   // relC0
+  { 762, 668, 40, 17 },   // relC1
+  { 692, 724, 36, 18 },   // relC2
+  { 0, 0, 0, 0 },   // ro
+  { 247, 694, 132, 4 },   // settleB
+  { 246, 668, 134, 23 },   // settleT
+  { 358, 432, 48, 23 },   // tDots
+  { 220, 496, 186, 44 },   // tLine
+  { 306, 432, 46, 25 },   // tRate
+  { 220, 461, 186, 31 },   // tubeSel
+  20.30f, 19.00f, 19.00f, 20.30f, 19.00f, 19.00f, 0.00f, 19.00f, 17.00f, 0.00f, 0.00f, 19.00f },
+{ 4, 1240, 970, 1.6f,
+  {
+    { "gpos", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xff02ebba, true, 12.00f },
+    { "imp", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xff02ebba, false, 12.00f },
+    { "tvoice", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 10.00f },
+    { "tcol", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 10.00f },
+    { "tvar", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 10.00f },
+    { "thr", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 12.00f },
+    { "ratio", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 12.00f },
+    { "ds", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffff1383, false, 12.00f },
+    { "att", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 12.00f },
+    { "rel", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 12.00f },
+    { "dsf", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffff1383, false, 12.00f },
+    { "ethr", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffa43dff, false, 12.00f },
+    { "erange", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffa43dff, false, 10.00f },
+    { "erel", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffa43dff, false, 10.00f },
+    { "itrim", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xff02ebba, false, 10.00f },
+    { "makeup", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xff02ebba, false, 10.00f },
+    { "mix", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xffffd100, false, 10.00f },
+    { "lift", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, 0xff02ebba, false, 10.00f },
+    { "m1f", { 241, 522, 53, 53 }, { 231, 619, 72, 25 }, 0xffffd100, false, 19.00f },
+    { "m2f", { 381, 522, 53, 53 }, { 359, 619, 96, 25 }, 0xffff1383, false, 19.00f },
+    { "lg", { 101, 674, 53, 53 }, { 91, 771, 72, 25 }, 0xff02ebba, false, 19.00f },
+    { "lq", { 108, 815, 38, 38 }, { 91, 879, 72, 25 }, 0xff02ebba, false, 19.00f },
+    { "m1g", { 241, 674, 53, 53 }, { 231, 771, 72, 25 }, 0xffffd100, false, 19.00f },
+    { "m1q", { 248, 815, 38, 38 }, { 231, 879, 72, 25 }, 0xffffd100, false, 19.00f },
+    { "m2g", { 381, 674, 53, 53 }, { 371, 771, 72, 25 }, 0xffff1383, false, 19.00f },
+    { "m2q", { 388, 815, 38, 38 }, { 371, 879, 72, 25 }, 0xffff1383, false, 19.00f },
+    { "hg", { 521, 674, 53, 53 }, { 511, 771, 72, 25 }, 0xffa43dff, false, 19.00f },
+    { "hq", { 528, 815, 38, 38 }, { 511, 879, 72, 25 }, 0xffa43dff, false, 19.00f },
+    { "hpf", { 751, 821, 38, 38 }, { 740, 885, 60, 25 }, 0xffffd100, false, 19.00f },
+    { "lpf", { 1025, 821, 38, 38 }, { 996, 885, 96, 25 }, 0xffffd100, false, 19.00f },
+    { "out", { 1055, 443, 77, 77 }, { 1057, 564, 72, 25 }, 0xff02ebba, true, 19.00f },
+  }, {
+    { "pad", { 0, 0, 0, 0 }, false, "Pad -20", 11.00f },
+    { "ph", { 0, 0, 0, 0 }, false, "Invert", 11.00f },
+    { "lc", { 0, 0, 0, 0 }, false, "Low cut", 11.00f },
+    { "lmt", { 0, 0, 0, 0 }, false, "Levelmatch", 11.00f },
+    { "tnoise", { 0, 0, 0, 0 }, true, "Vintagenoise", 8.50f },
+    { "arel", { 0, 0, 0, 0 }, true, "Auto", 8.50f },
+    { "hwr", { 0, 0, 0, 0 }, true, "HW range", 8.50f },
+    { "amk", { 0, 0, 0, 0 }, true, "Automakeup", 8.50f },
+    { "lim", { 0, 0, 0, 0 }, true, "TPlimiter", 8.50f },
+    { "hpon", { 658, 844, 68, 42 }, true, "High pass", 17.00f },
+    { "lpon", { 923, 844, 66, 42 }, true, "Low pass", 17.00f },
+    { "byp", { 1039, 636, 107, 27 }, false, "Power", 19.00f },
+  }, {
+    { "tvolt", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, "normal", "high", 9.00f },
+    { "emode", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, "expand", "gate", 10.00f },
+    { "eqpos", { 176, 464, 50, 27 }, { 129, 486, 14, 4 }, { 255, 486, 14, 4 }, { 99, 465, 74, 19 }, { 229, 465, 66, 19 }, "post comp", "pre comp", 19.00f },
+    { "eqbyp", { 449, 464, 50, 27 }, { 417, 486, 14, 4 }, { 520, 486, 14, 4 }, { 402, 465, 44, 19 }, { 502, 465, 50, 19 }, "active", "bypass", 19.00f },
+    { "lf", { 99, 582, 50, 27 }, { 72, 604, 14, 4 }, { 165, 604, 14, 4 }, { 62, 583, 34, 19 }, { 152, 583, 40, 19 }, "50Hz", "150Hz", 19.00f },
+    { "hf", { 519, 582, 50, 27 }, { 492, 604, 14, 4 }, { 585, 604, 14, 4 }, { 481, 583, 35, 19 }, { 572, 583, 40, 19 }, "5KHz", "15KHz", 19.00f },
+  }, {
+    { "eq", { 44, 74, 42, 41 } },
+    { "dyn", { 92, 74, 94, 41 } },
+    { "tube", { 191, 74, 60, 41 } },
+    { "gr", { 257, 74, 105, 41 } },
+    { "flow", { 368, 74, 117, 41 } },
+    { "notes", { 490, 74, 126, 41 } },
+  },
+  { 1040, 12, 156, 39 },   // bAbout
+  { 869, 12, 66, 39 },   // bHelp
+  { 941, 12, 93, 39 },   // bSet
+  { 0, 0, 0, 0 },   // cvGR
+  { 654, 607, 340, 84 },   // cvM
+  { 654, 426, 340, 148 },   // cvVU
+  { 44, 123, 1152, 255 },   // disp
+  { 0, 0, 0, 0 },   // gTot
+  { 45, 299, 1150, 40 },   // hint
+  { 815, 848, 98, 33 },   // hpsB
+  { 1078, 848, 98, 33 },   // lpsB
+  { 813, 12, 44, 39 },   // pMore
+  { 380, 10, 326, 43 },   // pName
+  { 712, 12, 30, 39 },   // pNext
+  { 344, 12, 30, 39 },   // pPrev
+  { 748, 12, 59, 39 },   // pSave
+  { 951, 74, 125, 41 },   // pageA
+  { 1082, 74, 114, 41 },   // pageB
+  { 0, 0, 0, 0 },   // relC0
+  { 0, 0, 0, 0 },   // relC1
+  { 0, 0, 0, 0 },   // relC2
+  { 653, 698, 528, 112 },   // ro
+  { 0, 0, 0, 0 },   // settleB
+  { 0, 0, 0, 0 },   // settleT
+  { 0, 0, 0, 0 },   // tDots
+  { 0, 0, 0, 0 },   // tLine
+  { 0, 0, 0, 0 },   // tRate
+  { 0, 0, 0, 0 },   // tubeSel
+  20.30f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 19.00f, 0.00f, 0.00f, 19.00f, 29.00f, 19.00f },
 };
 }

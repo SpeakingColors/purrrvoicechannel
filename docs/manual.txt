@@ -24,7 +24,7 @@ Version 0.1 is the first plugin build (VST3 and a standalone app for Windows, ma
 - Dynamics: expander or gate, compressor or limiter (release 0.1 ms to 3 s), de-esser, soft knee, sidechain high-pass, auto makeup, true-peak limiter.
 - EQ: 4 bands, plus or minus 15 dB, pre or post dynamics, per-band Q.
 - Checking: gain reduction history, VU and peak meters with a dB scale. Before and after with level match is in the mockup's preview rig only.
-- Text size: Settings has Normal, Large (the default) and Extra large. Everything you read grows, and the window gets taller while its width stays. The choice is saved for every instance of the plugin.
+- Text size: Settings has Normal, Large (the default), Extra large and Huge. Everything you read grows. Huge shows two panels at a time (Preamp and Dynamics, or EQ and Output): switch with the two buttons at the top right; the EQ, Dynamics and Tube views bring up their own panels. The choice is saved for every instance of the plugin.
 - Latency: 27 samples for the tube oversampling plus about 1.5 ms of limiter lookahead (72 samples at 48 kHz), reported to the DAW so tracks stay in time (measured: the same number of samples as reported). A knob move starts to sound within that time and is 90 % done in about 6 to 22 ms.
 - Fixed in 0.1: the High tube voltage now really uses the high-voltage tube curve (before it only changed gain and bandwidth); three filter constants follow the sample rate.
 - All voicing is our own; nothing is measured from any real tube or unit.

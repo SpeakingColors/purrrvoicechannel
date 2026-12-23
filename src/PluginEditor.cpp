@@ -154,7 +154,7 @@ public:
     {
         setBounds (ri (d.r)); attach.sendInitialUpdate(); setTooltip (tipFor (id())); setMouseCursor (MouseCursor::PointingHandCursor);
         const String i (d.id);
-        label = i == "hpon" ? (d.f > 16 ? "HIGH\nPASS" : "HIGH PASS") : i == "lpon" ? (d.f > 16 ? "LOW\nPASS" : "LOW PASS") : i == "tnoise" ? "VINTAGE\nNOISE" : i == "amk" ? "AUTO\nMAKEUP" : i == "lim" ? "TP\nLIMITER" : i == "lmt" ? "LEVEL\nMATCH" : String (d.txt).toUpperCase();
+        label = i == "hpon" ? (d.f > 16 && d.r.h > 50 ? "HIGH\nPASS" : "HIGH PASS") : i == "lpon" ? (d.f > 16 && d.r.h > 50 ? "LOW\nPASS" : "LOW PASS") : i == "tnoise" ? "VINTAGE\nNOISE" : i == "amk" ? "AUTO\nMAKEUP" : i == "lim" ? "TP\nLIMITER" : i == "lmt" ? "LEVEL\nMATCH" : String (d.txt).toUpperCase();
     }
     String id() const { return String (def.id) == "byp" ? "power" : String (def.id); }
     String getTooltip() override { return bubbles ? SettableTooltipClient::getTooltip() : String(); }
@@ -219,7 +219,7 @@ public:
     Display (PurrVoiceProcessor& p, const L::Lay& l) : ck (l.ck), proc (p), fft (13), win ((size_t) PurrVoiceProcessor::specN, dsp::WindowingFunction<float>::hann, false)
     {
         setBounds (ri (l.disp)); spec.assign (PurrVoiceProcessor::specN / 2, -140.0f);
-        notes.setMultiLine (true); notes.setReturnKeyStartsNewLine (true); notes.setFont (monoPx (l.ts == 2 ? 20.0f : l.ts == 1 ? 17.0f : 14.0f));
+        notes.setMultiLine (true); notes.setReturnKeyStartsNewLine (true); notes.setFont (monoPx (l.ts >= 2 ? 20.0f : l.ts == 1 ? 17.0f : 14.0f));
         lookChanged();
         notes.setTextToShowWhenEmpty ("Recall notes: mic, distance, singer, song, anything you want to find again. Saved with the project.", col::inkDim);
         notes.setText (proc.notes, false); notes.onTextChange = [this] { proc.notes = notes.getText(); };
@@ -318,19 +318,21 @@ public:
         out -= cut; if (amt > 0) out += jmax (0.0f, liftAt (out) - amt * cut) - 3 * amt;
         return out;
     }
+    bool narrow() const { return vw() < 1000; }   // the Huge text size: a narrow window gets a wide graph on the left
+    float dyW (float s) const { return narrow() ? vw() * 0.52f : s; }
     Point<float> dyxy (float in, float out, float& s, float& ox) const
     {
-        const float m = 34, w = vw(), h = vh(); s = jmin (w, h) - 2 * m; ox = (w - s) / 2;
-        return { ox + (in + 70) / 70 * s, h - m - (out + 70) / 70 * s };
+        const float m = 34, w = vw(), h = vh(); s = jmin (w, h) - (narrow() ? 58.0f : 2 * m); ox = narrow() ? 62.0f : (w - s) / 2;
+        return { ox + (in + 70) / 70 * dyW (s), h - m - (out + 70) / 70 * s };
     }
     void paintDyn (Graphics& g)
     {
-        float s, ox; const float h = vh(); dyxy (-70, -70, s, ox);
+        float s, ox; const float h = vh(); dyxy (-70, -70, s, ox); const float sx = dyW (s); const bool nw = narrow();
         for (int v = -70; v <= 0; v += 10)
-        { const auto a = dyxy ((float) v, -70, s, ox), bb = dyxy (-70, (float) v, s, ox); g.setColour (col::grid); g.drawLine (a.x, a.y, a.x, a.y - s); g.drawLine (bb.x, bb.y, bb.x + s, bb.y);
-          text (g, String (v), a.x, a.y + 14, col::inkDim, Justification::horizontallyCentred, 10.0f); text (g, String (v), bb.x - 6, bb.y + 3, col::inkDim, Justification::right, 10.0f); }
-        text (g, "input dB", ox + s / 2, h - 6, col::inkDim, Justification::horizontallyCentred, 11.0f);
-        { Graphics::ScopedSaveState ss (g); g.addTransform (AffineTransform::rotation (-MathConstants<float>::halfPi, ox - 26, h / 2)); text (g, "output dB", ox - 26, h / 2, col::inkDim, Justification::horizontallyCentred, 11.0f); }
+        { const auto a = dyxy ((float) v, -70, s, ox), bb = dyxy (-70, (float) v, s, ox); g.setColour (col::grid); g.drawLine (a.x, a.y, a.x, a.y - s); g.drawLine (bb.x, bb.y, bb.x + sx, bb.y);
+          text (g, String (v), a.x, a.y + 14, col::inkDim, Justification::horizontallyCentred, 10.0f); if (! nw || v % 20 == 0) text (g, String (v), bb.x - 6, bb.y + 3, col::inkDim, Justification::right, 10.0f); }
+        text (g, "input dB", ox + sx / 2, h - 6, col::inkDim, Justification::horizontallyCentred, 11.0f);
+        { Graphics::ScopedSaveState ss (g); g.addTransform (AffineTransform::rotation (-MathConstants<float>::halfPi, ox - (nw ? 38.0f : 26.0f), h / 2)); text (g, "output dB", ox - (nw ? 38.0f : 26.0f), h / 2, col::inkDim, Justification::horizontallyCentred, 11.0f); }
         { const auto u0 = dyxy (-70, -70, s, ox), u1 = dyxy (0, 0, s, ox); Path p; p.startNewSubPath (u0); p.lineTo (u1); Path d; const float dl[] = { 4.0f, 4.0f }; PathStrokeType (1.0f).createDashedStroke (d, p, dl, 2); g.setColour (col::inkDim); g.fillPath (d); }
         Path c; for (int i = 0; i <= 240; ++i) { const float iv = -70 + i / 240.0f * 70; const auto pp = dyxy (iv, jlimit (-70.0f, 0.0f, transfer (iv)), s, ox); if (i) c.lineTo (pp); else c.startNewSubPath (pp); }
         g.setColour (col::cAcc); g.strokePath (c, PathStrokeType (2.6f));
@@ -338,16 +340,16 @@ public:
         auto dot = [&] (Point<float> p, float r, Colour c2, float a = 1.0f) { g.setColour (c2.withAlpha (a)); g.fillEllipse (p.x - r, p.y - r, 2 * r, 2 * r); if (a >= 1) { g.setColour (Colours::black); g.drawEllipse (p.x - r, p.y - r, 2 * r, 2 * r, 2.0f); } };
         if (f ("ratio") > 1.05f) { dot (th, 8, col::cAcc); dot (re, 7, col::cR); text (g, "thr " + String (f ("thr"), 1), th.x + 12, th.y + (ck > 1 ? 20.0f : -8.0f), col::cAcc, Justification::left, 11.0f);
             text (g, f ("ratio") >= 19.9f ? String ("20:1") : String (f ("ratio"), 1) + ":1", re.x - 10, re.y - 10, col::cR, Justification::right, 11.0f); }
-        else { dot (th, 8, col::inkDim, 0.55f); text (g, "compressor off (ratio fully left)", th.x + 12, th.y - 8, col::inkDim, Justification::left, 11.0f); }
+        else { dot (th, 8, col::inkDim, 0.55f); text (g, nw ? "compressor off" : "compressor off (ratio fully left)", th.x + 12, th.y - 8, col::inkDim, Justification::left, 11.0f); }
         if (f ("ethr") > -79.5f) { dot (ex, 8, col::cM); text (g, String (b ("emode") ? "gate " : "expander ") + String (f ("ethr"), 1), ex.x + 12, ex.y - 8, col::cM, Justification::left, 11.0f); }
         else { dot (ex, 8, col::inkDim, 0.55f); text (g, "expander / gate off", ex.x + 12, ex.y - 8, col::inkDim, Justification::left, 11.0f); }
         if (playing()) { const float li = jlimit (-70.0f, 0.0f, proc.live.lvIn.load() + totalGain() + f ("itrim")), lo = jlimit (-70.0f, 0.0f, li - proc.live.gr.load() - proc.live.eg.load() + proc.live.lift[1].load() - 0.03f * f ("lift"));
             const auto lp = dyxy (li, lo, s, ox); g.setColour (col::ink); g.fillEllipse (lp.x - 5, lp.y - 5, 10, 10); }
         // Lift meters: how much each band is turned up now
-        const float lx = ox + s + 240, lt = h - 34 - s + 16, lb = h - 34; const bool on = f ("lift") > 0.5f;
+        const float lx = nw ? vw() - 160 : ox + s + 240, lt = h - 34 - s + 16, lb = h - 34; const bool on = f ("lift") > 0.5f;
         if (lx + 150 < vw())
         {
-            text (g, on ? "LIFT " + String (roundToInt (f ("lift"))) + " %, dB up per band" : String ("lift off"), lx, h - 34 - s + 2, on ? col::cL : col::inkDim, Justification::left, 11.0f);
+            text (g, on ? "LIFT " + String (roundToInt (f ("lift"))) + (nw ? " %, dB up" : " %, dB up per band") : String ("lift off"), lx, h - 34 - s + 2, on ? col::cL : col::inkDim, Justification::left, 11.0f);
             for (int i = 0; i <= 18; i += 6) { const float y = lb - (float) i / 18 * (lb - lt); g.setColour (col::grid); g.drawLine (lx, y, lx + 132, y); text (g, i ? "+" + String (i) : String ("0"), lx - 6, y + 3, col::inkDim, Justification::right, 10.0f); }
             const char* nm[3] = { "low", "mid", "high" };
             for (int k = 0; k < 3; ++k)
@@ -357,7 +359,7 @@ public:
                 text (g, nm[k], bx + 15, h - 20, on ? col::cL : col::inkDim, Justification::horizontallyCentred, 11.0f); if (on) text (g, "+" + String (v, 1), bx + 15, h - 6, col::cAcc, Justification::horizontallyCentred, 10.0f);
             }
         }
-        if (f ("ds") > 1) text (g, "de-esser " + String (roundToInt (f ("ds"))) + " % at " + pvc::fmtHz (f ("dsf")), ox + 6, 16, col::cR, Justification::left, 11.0f);
+        if (f ("ds") > 1) text (g, "de-esser " + String (roundToInt (f ("ds"))) + " % at " + pvc::fmtHz (f ("dsf")), ox + 6, nw ? 13.0f : 16.0f, col::cR, Justification::left, 11.0f);
     }
 
     // ---- Tube ----
@@ -407,7 +409,7 @@ public:
             g.setColour (col::cAcc); g.strokePath (bp, PathStrokeType (2.0f)); text (g, "-3 dB at " + pvc::fmtHz ((float) T.fc), hx + hw, fy, col::cAcc, Justification::right, 11.0f);
         }
         const float k = proc.live.tubeK.load();
-        text (g, "Active tube: " + String (tb.name) + " (" + tb.eu + ")  ·  " + tb.rate + "  ·  Voicing " + String (roundToInt (f ("tvoice"))) + " %  ·  Colour " + String (roundToInt (f ("tcol"))) + " %  ·  voltage "
+        if (! narrow()) text (g, "Active tube: " + String (tb.name) + " (" + tb.eu + ")  ·  " + tb.rate + "  ·  Voicing " + String (roundToInt (f ("tvoice"))) + " %  ·  Colour " + String (roundToInt (f ("tcol"))) + " %  ·  voltage "
                  + (b ("tvolt") ? "HIGH" : "NORMAL") + (k > 0.02f && k < 0.98f ? " (settling)" : ""), w - 14, h - 8, col::cAcc, Justification::right, 12.0f);
     }
 
@@ -424,7 +426,7 @@ public:
             for (size_t i = 0; i < a.size(); ++i) p.lineTo (m + (float) i / n * (w - m - 14), top + jlimit (0.0f, 1.0f, a[i] / 24) * (bot - top));
             p.lineTo (w - 14, top); p.closeSubPath();
             g.setColour (cc[k].withAlpha (0.35f)); g.fillPath (p); g.setColour (cc[k]); g.strokePath (p, PathStrokeType (2.0f));
-            text (g, nm[k], w - 20 - k * 110, bot + 14, cc[k], Justification::right, 11.0f);
+            text (g, nm[k], w - 20 - k * 120, bot + 14, cc[k], Justification::right, 11.0f);
         }
     }
 
@@ -443,17 +445,17 @@ public:
         StringArray on; if (f ("ratio") > 1.05f) on.add (String (f ("ratio"), 1) + ":1"); if (f ("lift") > 0.5f) on.add ("lift " + String (roundToInt (f ("lift"))) + " %"); if (f ("ds") > 1) on.add ("de-ess"); bs.push_back ({ "Comp, Lift, de-ess", on.isEmpty() ? String ("off") : on.joinIntoString (", "), ! on.isEmpty(), 0 });
         if (! pre) bs.push_back (eqb);
         bs.push_back ({ "Output", pvc::formatValue ("out", f ("out")), true, 0 }); bs.push_back ({ "TP limiter", b ("lim") ? "-1.2 dBFS" : "off", b ("lim"), 2 });
-        const float w = vw(), h = vh(), n = (float) bs.size(), gap = 26, bw = (w - 60 - gap * (n - 1)) / n, y = h / 2 - 50;
+        const float w = vw(), h = vh(), gap = 26, bh = narrow() ? 58.0f : 100.0f, y0 = narrow() ? 6.0f : h / 2 - 50; const size_t per = narrow() ? 4 : bs.size(); const float n = (float) per, bw = (w - 60 - gap * (n - 1)) / n;
         for (size_t i = 0; i < bs.size(); ++i)
         {
-            const Rectangle<float> r (30 + (float) i * (bw + gap), y, bw, 100);
+            const Rectangle<float> r (30 + (float) (i % per) * (bw + gap), y0 + (float) (i / per) * (bh + 10), bw, bh);
             g.setColour (bs[i].on ? Colour (0xff12201c) : col::panel); g.fillRoundedRectangle (r, 6); g.setColour (bs[i].on ? col::cL : col::line); g.drawRoundedRectangle (r, 6, 1.5f);
-            g.setColour (bs[i].on ? col::ink : col::inkDim); g.setFont (labelFont (18.0f, true)); g.drawFittedText (bs[i].t.toUpperCase(), r.withHeight (60).reduced (5, 0).toNearestInt(), Justification::centred, 1, 0.7f);
-            g.setColour (col::cL); g.setFont (monoPx (10.0f)); g.drawFittedText (bs[i].s, r.withTrimmedTop (56).withHeight (24).reduced (4, 0).toNearestInt(), Justification::centred, 1, 0.6f);
-            if (i + 1 < bs.size()) { Path a; a.addArrow ({ r.getRight() + 3, r.getCentreY(), r.getRight() + gap - 3, r.getCentreY() }, 2.0f, 10, 8); g.setColour (col::inkDim); g.fillPath (a); }
+            g.setColour (bs[i].on ? col::ink : col::inkDim); g.setFont (labelFont (18.0f, true)); g.drawFittedText (bs[i].t.toUpperCase(), r.withHeight (narrow() ? 36.0f : 60.0f).reduced (5, 0).toNearestInt(), Justification::centred, 1, 0.7f);
+            g.setColour (col::cL); g.setFont (monoPx (10.0f)); g.drawFittedText (bs[i].s, r.withTrimmedTop (narrow() ? 31.0f : 56.0f).withHeight (24).reduced (4, 0).toNearestInt(), Justification::centred, 1, 0.6f);
+            if (i + 1 < bs.size() && (i + 1) % per) { Path a; a.addArrow ({ r.getRight() + 3, r.getCentreY(), r.getRight() + gap - 3, r.getCentreY() }, 2.0f, 10, 8); g.setColour (col::inkDim); g.fillPath (a); }
             if (bs[i].act) flowBoxes.push_back ({ r, bs[i].act });
         }
-        text (g, "Click EQ to move it before or after the dynamics; click the limiter to switch it.", 30, h - 14, col::inkDim, Justification::left, 11.0f);
+        text (g, "Click EQ to move it before or after the dynamics; click the limiter to switch it.", 30, narrow() ? h - 5 : h - 14, col::inkDim, Justification::left, 11.0f);
     }
 
     void paint (Graphics& g) override
@@ -483,7 +485,7 @@ public:
         }
         else if (view == 1 && dragDyn)
         {
-            float s, ox; const auto a = dyxy (-70, -70, s, ox); const float inv = -70 + (pt (e).x - ox) / s * 70, outv = -70 + (a.y - pt (e).y) / s * 70;
+            float s, ox; const auto a = dyxy (-70, -70, s, ox); const float inv = -70 + (pt (e).x - ox) / dyW (s) * 70, outv = -70 + (a.y - pt (e).y) / s * 70;
             if (dragDyn == 1) set ("thr", jlimit (-64.0f, -4.0f, std::round (inv * 2) / 2));
             else if (dragDyn == 3) set ("ethr", jlimit (-80.0f, 0.0f, std::round ((inv - gateX (0)) * 2) / 2));
             else { const float d = outv - f ("thr"); set ("ratio", d < 0.4f ? 20.0f : jlimit (1.0f, 20.0f, std::round ((0 - f ("thr")) / jmax (0.3f, d) * 10) / 10)); }
@@ -613,7 +615,7 @@ public:
         setColour (TextButton::buttonColourId, Colour (0xff1c1d22)); setColour (TextButton::textColourOffId, col::ink); setColour (TextEditor::backgroundColourId, Colour (0xff101115));
     }
     int ts = 0; float comboPx = 11;   // the text size of this window
-    float big (float a, float b, float c) const { return ts == 2 ? c : ts == 1 ? b : a; }
+    float big (float a, float b, float c) const { return ts >= 2 ? c : ts == 1 ? b : a; }
     Font getComboBoxFont (ComboBox&) override { return labelPx (comboPx, true, 0.02f); }
     Font getPopupMenuFont() override { return labelFont (big (22, 26, 31)); }
     // menus open inside the plugin window, not as windows of their own: hosts keep those behind, or on another screen
@@ -646,14 +648,14 @@ struct PurrVoiceEditor::Content : public Component
         laf.ts = lay.ts; laf.comboPx = lay.f_tubeSel; laf.menuParent = this; setLookAndFeel (&laf); applyLook();
         // the walnut wood cheeks of the suite (same files as cat-ui assets/wood, see catui::drawWoodCheeks)
         woodL = ImageCache::getFromMemory (BinaryData::woodleft_jpg, BinaryData::woodleft_jpgSize); woodR = ImageCache::getFromMemory (BinaryData::woodright_jpg, BinaryData::woodright_jpgSize);
-        for (auto& k : lay.knobs) if (auto* prm = proc.apvts.getParameter (k.id)) { auto* w = new KnobW (*prm, k, proc.bubbles); if (String (k.id) == "rel") w->hwRange = proc.apvts.getRawParameterValue ("hwr"); addAndMakeVisible (knobs.add (w)); }
-        for (auto& l2 : lay.leds) if (auto* prm = proc.apvts.getParameter (String (l2.id) == "byp" ? "power" : l2.id)) addAndMakeVisible (leds.add (new LedW (*prm, l2, proc.bubbles, lay.ts > 0)));
-        for (auto& sd : lay.sws)
+        for (auto& k : lay.knobs) if (k.r.w > 0) if (auto* prm = proc.apvts.getParameter (k.id)) { auto* w = new KnobW (*prm, k, proc.bubbles); if (String (k.id) == "rel") w->hwRange = proc.apvts.getRawParameterValue ("hwr"); addAndMakeVisible (knobs.add (w)); }
+        for (auto& l2 : lay.leds) if (l2.r.w > 0) if (auto* prm = proc.apvts.getParameter (String (l2.id) == "byp" ? "power" : l2.id)) addAndMakeVisible (leds.add (new LedW (*prm, l2, proc.bubbles, lay.ts > 0)));
+        for (auto& sd : lay.sws) if (sd.r.w > 0)
         { const String id (sd.id); if (auto* prm = proc.apvts.getParameter (id == "eqpos" ? "eqpre" : id)) addAndMakeVisible (sws.add (new SwitchW (*prm, sd, proc.bubbles, lay.ts > 0))); }
         addAndMakeVisible (display);
         // tube menu
         tubeBox.setBounds (ri (lay.tubeSel)); for (int i = 0; i < purrvc::kNumTubes; ++i) tubeBox.addItem (String (kTubes[i].name) + " · " + String (kTubes[i].eu).upToFirstOccurrenceOf (" /", false, false) + (String (kTubes[i].eu).contains ("aged") ? " aged" : ""), i + 1);
-        tubeAttach = std::make_unique<ComboBoxParameterAttachment> (*proc.apvts.getParameter ("tube"), tubeBox); addAndMakeVisible (tubeBox);
+        tubeAttach = std::make_unique<ComboBoxParameterAttachment> (*proc.apvts.getParameter ("tube"), tubeBox); if (lay.tubeSel.w > 0) addAndMakeVisible (tubeBox);
         tubeBox.setTooltip ("Tube\nPick the tube type: cat names, the real type in small text. Each has its own curve, voicing, bandwidth, sag and noise.");
         // header and tabs
         auto add = [this] (const L::R& r, String tip, std::function<void()> fn) { addAndMakeVisible (hits.add (new HitButton (r, tip, std::move (fn)))); };
@@ -661,24 +663,27 @@ struct PurrVoiceEditor::Content : public Component
         add (lay.pName, "Presets\nClick to pick a preset. Double-click to rename your own.", [this] { presetMenu(); });
         add (lay.pSave, "Save\nSave the sound as your own preset.", [this] { savePreset(); }); add (lay.pMore, "More\nRename, delete, export, import, init.", [this] { moreMenu(); });
         add (lay.bHelp, "Guide", [this] { guide(); }); add (lay.bSet, "Settings", [this] { settings(); }); add (lay.bAbout, "About & Support", [this] { about(); });
-        for (int i = 0; i < (int) std::size (lay.tabs); ++i) add (lay.tabs[i].r, {}, [this, i] { setView (i); });
+        for (int i = 0; i < (int) std::size (lay.tabs); ++i) add (lay.tabs[i].r, {}, [this, i] { pickView (i); });
         auto cycle = [this] (const char* id) { if (auto* p = proc.apvts.getParameter (id)) { const int v = ((int) p->convertFrom0to1 (p->getValue()) + 1) % 5; p->beginChangeGesture(); p->setValueNotifyingHost (p->convertTo0to1 ((float) v)); p->endChangeGesture(); } repaint(); };
-        add (lay.hpsB, "High pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("hps"); });
-        add (lay.lpsB, "Low pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("lps"); });
+        if (lay.pageA.w > 0) { add (lay.pageA, "Preamp and Dynamics\nShow the Preamp and Dynamics panels.", [this] { owner.page = 0; if (view == 0) setView (1); }); add (lay.pageB, "EQ and Output\nShow the EQ and Output panels.", [this] { owner.page = 1; if (view == 1 || view == 2) setView (0); }); }
+        if (lay.hpsB.w > 0) add (lay.hpsB, "High pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("hps"); });
+        if (lay.lpsB.w > 0) add (lay.lpsB, "Low pass slope\nClick to step the steepness: 6, 12, 24, 48 or 96 dB per octave. 6 is gentle, 96 is a wall.", [cycle] { cycle ("lps"); });
         setWantsKeyboardFocus (true);
     }
     ~Content() override { setLookAndFeel (nullptr); }
 
     void setView (int v) { view = v; display.setView (v); repaint(); }
+    // Huge text: the EQ, Dynamics and Tube views bring the page with their knobs (the editor swaps it on its next tick)
+    void pickView (int v) { setView (v); if (v == 0) owner.page = 1; else if (v == 1 || v == 2) owner.page = 0; }
     float f (const char* id) const { return proc.apvts.getRawParameterValue (id)->load(); }
 
     void paint (Graphics& g) override
     {
-        const float px = g.getInternalContext().getPhysicalPixelScaleFactor(); faceWant = jlimit (400, face.getWidth(), roundToInt (px * (float) L::W));
+        const float px = g.getInternalContext().getPhysicalPixelScaleFactor(); faceWant = jlimit (400, face.getWidth(), roundToInt (px * (float) lay.W));
         g.setImageResamplingQuality (Graphics::highResamplingQuality);
-        g.drawImage (faceFit.isValid() ? faceFit : face, Rectangle<float> (0, 0, (float) L::W, (float) lay.H));
-        g.drawImage (woodL, Rectangle<float> (0, 0, (float) kCheek, (float) lay.H)); g.drawImage (woodR, Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) lay.H));
-        g.setColour (Colours::black.withAlpha (0.6f)); g.drawRect (Rectangle<float> (0, 0, (float) kCheek, (float) lay.H), 1.0f); g.drawRect (Rectangle<float> ((float) (L::W - kCheek), 0, (float) kCheek, (float) lay.H), 1.0f);
+        g.drawImage (faceFit.isValid() ? faceFit : face, Rectangle<float> (0, 0, (float) lay.W, (float) lay.H));
+        g.drawImage (woodL, Rectangle<float> (0, 0, (float) kCheek, (float) lay.H)); g.drawImage (woodR, Rectangle<float> ((float) (lay.W - kCheek), 0, (float) kCheek, (float) lay.H));
+        g.setColour (Colours::black.withAlpha (0.6f)); g.drawRect (Rectangle<float> (0, 0, (float) kCheek, (float) lay.H), 1.0f); g.drawRect (Rectangle<float> ((float) (lay.W - kCheek), 0, (float) kCheek, (float) lay.H), 1.0f);
         // active tab
         static const char* tn[] = { "EQ", "DYNAMICS", "TUBE", "GR HISTORY", "SIGNAL FLOW", "RECALL NOTES" };
         { const auto r = rf (lay.tabs[view].r); g.setColour (Colour (0xff0d2622)); g.fillRoundedRectangle (r, 2); g.setColour (col::cL); g.drawRoundedRectangle (r.reduced (0.5f), 2, 1.0f);
@@ -686,6 +691,9 @@ struct PurrVoiceEditor::Content : public Component
         // preset name
         g.setColour (col::ink); g.setFont (monoPx (lay.f_pName)); g.drawText (proc.presetName, rf (lay.pName).withTrimmedLeft (12).withTrimmedRight (40), Justification::centredLeft, true);
         // preamp readouts
+        const bool pageDyn = lay.tubeSel.w > 0, pageOut = lay.ro.w > 0;   // Huge shows two panels at a time
+        if (pageDyn)
+        {
         const float tk = proc.live.tubeK.load(), gain = 0.6f * f ("gpos") - (f ("pad") > 0.5f ? 20.0f : 0.0f) + 1.5f * tk;
         g.setColour (col::inkDim); g.setFont (monoPx (lay.f_gTot)); g.drawText ("gain " + pvc::fmtDb (gain), rf (lay.gTot).withTrimmedLeft (-80).expanded (0, 2), Justification::centredRight, false);
         const auto& tb = kTubes[jlimit (0, 9, (int) f ("tube"))];
@@ -701,12 +709,15 @@ struct PurrVoiceEditor::Content : public Component
           for (int i = 0; i < 24; ++i) { const bool on = gr >= (float) i + 0.5f; g.setColour ((i >= 16 ? col::cR : i >= 6 ? col::cAcc : col::cL).withAlpha (on ? 1.0f : 0.15f)); g.fillRect (r.getX() + 6 + (float) i * bw, r.getY() + 8, bw - 1.5f, 16.0f); }
           for (int d : { 0, 3, 6, 12, 18, 24 }) text (g, String (d), r.getX() + 6 + (float) d * bw, r.getBottom() - 6, col::inkDim, Justification::horizontallyCentred, 9.0f);
           const float br = mEg <= 0.2f ? 0.1f : mEg < 5 ? 0.45f : 1.0f; g.setColour (col::cAcc.withAlpha (br)); g.fillEllipse (r.getRight() - 26, r.getY() + 9, 16, 16); }
+        }
+        if (pageOut)
         { static const char* sl[5] = { "6 dB/OCT", "12 dB/OCT", "24 dB/OCT", "48 dB/OCT", "96 dB/OCT" }; int k = 0;
           for (auto r0 : { lay.hpsB, lay.lpsB }) { const auto r = rf (r0); g.setColour (Colour (0xff101115)); g.fillRoundedRectangle (r, 3); g.setColour (col::line); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1.0f);
             g.setColour (col::cAcc); g.setFont (lay.ts ? labelPx (lay.f_hpsB, true, 0.02f) : monoPx (lay.f_hpsB)); g.drawText (sl[jlimit (0, 4, (int) f (k ? "lps" : "hps"))], r, Justification::centred, false); ++k; } }
+        if (pageDyn)
         { const bool hw = f ("hwr") > 0.5f; const String t[3] = { hw ? "300ms" : "3ms", hw ? "1s" : "100ms", hw ? "100ms" : "0.1ms" }; int k = 0;   // corner scale of the Release knob
           for (auto r0 : { lay.relC0, lay.relC1, lay.relC2 }) { const auto r = rf (r0); g.setColour (col::inkDim); g.setFont (lay.ts ? labelPx (lay.f_relC0, true, 0.02f) : monoPx (lay.f_relC0)); g.drawText (t[k], k == 1 ? r.withWidth (90) : r.withTrimmedLeft (-60), k == 1 ? Justification::centredLeft : Justification::centredRight, false); ++k; } }
-        paintVU (g); paintMeters (g); paintRo (g);
+        if (pageOut) { paintVU (g); paintMeters (g); paintRo (g); }
     }
     // meters and displays of the larger text sizes are drawn ck times larger, from their top left corner; r becomes their area in drawing units
     struct Zoom
@@ -741,7 +752,7 @@ struct PurrVoiceEditor::Content : public Component
             const bool clip = pk[k] > -0.2f; g.setColour (col::cR.withAlpha (clip ? 1.0f : 0.2f)); g.fillRect (x1 + 8, y, 38.0f, rh);
             if (k == 0) text (g, "CLIP", x1 + 27, y + rh / 2 + 3, clip ? Colours::white : col::inkDim, Justification::horizontallyCentred, 9.0f);
         }
-        for (int d : { -50, -40, -30, -20, -10, -5, 0 }) if (! (lay.ts && d == -5) && ! (lay.ts == 2 && d != -40 && d != -20 && d != 0)) text (g, String (d), x0 + (d - lo) / (0 - lo) * (x1 - x0), r.getBottom() - 3, d == -20 ? col::cAcc : col::inkDim, Justification::horizontallyCentred, 9.0f);
+        for (int d : { -50, -40, -30, -20, -10, -5, 0 }) if (! (lay.ts && d == -5) && ! (lay.ts >= 2 && d != -40 && d != -20 && d != 0)) text (g, String (d), x0 + (d - lo) / (0 - lo) * (x1 - x0), r.getBottom() - 3, d == -20 ? col::cAcc : col::inkDim, Justification::horizontallyCentred, 9.0f);
     }
     void paintRo (Graphics& g)
     {
@@ -770,13 +781,13 @@ struct PurrVoiceEditor::Content : public Component
         if (lookShown != proc.look) applyLook();
         if (faceWant > 0 && (! faceFit.isValid() || faceFit.getWidth() != faceWant)) { faceFit = shrink (face, faceWant); repaint(); }
         display.tick();
-        for (auto r : { lay.cvGR, lay.cvVU, lay.cvM, lay.ro, lay.gTot, lay.settleB, lay.settleT, lay.hpsB, lay.lpsB, lay.relC0, lay.relC1, lay.relC2 }) repaint (ri (r).expanded (80, 4));
+        for (auto r : { lay.cvGR, lay.cvVU, lay.cvM, lay.ro, lay.gTot, lay.settleB, lay.settleT, lay.hpsB, lay.lpsB, lay.relC0, lay.relC1, lay.relC2 }) if (r.w > 0) repaint (ri (r).expanded (80, 4));
         if (proc.presetName != shownName) { shownName = proc.presetName; repaint (ri (lay.pName)); }
     }
-    void mouseDoubleClick (const MouseEvent& e) override { if (e.x < kCheek || e.x > L::W - kCheek) owner.resetZoom(); }
+    void mouseDoubleClick (const MouseEvent& e) override { if (e.x < kCheek || e.x > lay.W - kCheek) owner.resetZoom(); }
     bool keyPressed (const KeyPress& k) override
     {
-        const auto c = k.getTextCharacter(); if (c >= '1' && c <= '6') { setView (c - '1'); return true; }
+        const auto c = k.getTextCharacter(); if (c >= '1' && c <= '6') { pickView (c - '1'); return true; }
         if (c == 'b' || c == 'B') { if (auto* p = proc.apvts.getParameter ("power")) p->setValueNotifyingHost (p->getValue() > 0.5f ? 0.0f : 1.0f); return true; }
         return false;
     }
@@ -811,7 +822,7 @@ struct PurrVoiceEditor::Content : public Component
     void applyLook()
     {
         lookShown = proc.look; col::use (proc.look); laf.refresh();
-        static const char* const nm[3][3] = { { "faceplate_png", "faceplatel_png", "faceplatexl_png" }, { "faceplatenavy_png", "faceplatenavyl_png", "faceplatenavyxl_png" }, { "faceplatesoda_png", "faceplatesodal_png", "faceplatesodaxl_png" } };
+        static const char* const nm[3][5] = { { "faceplate_png", "faceplatel_png", "faceplatexl_png", "faceplateh1_png", "faceplateh2_png" }, { "faceplatenavy_png", "faceplatenavyl_png", "faceplatenavyxl_png", "faceplatenavyh1_png", "faceplatenavyh2_png" }, { "faceplatesoda_png", "faceplatesodal_png", "faceplatesodaxl_png", "faceplatesodah1_png", "faceplatesodah2_png" } };
         int bytes = 0; const char* data = BinaryData::getNamedResource (nm[jlimit (0, 2, lookShown)][lay.ts], bytes); face = ImageCache::getFromMemory (data, bytes);
         faceFit = {}; if (faceWant > 0) faceFit = shrink (face, faceWant);
         display.lookChanged(); sendLookAndFeelChange(); repaint();
@@ -873,7 +884,7 @@ struct PurrVoiceEditor::Content : public Component
         c.head ("Views"); c.text ("EQ: drag the four dots, wheel for Q. Dynamics: drag the threshold, the ratio end and the expander or gate dot. Tube, GR history, Signal flow and Recall notes show the rest. Keys 1 to 6 switch the view, B toggles Power.");
         c.head ("Expander and gate"); c.text ("They only turn the sound down while it is quieter than the threshold. Raise the threshold until the Exp./gate light and the GR numbers move.");
         c.head ("Lift"); c.text ("OTT style: turns up whatever is quiet compared with the rest of the sound, in three bands. 20 to 40 % adds detail and tail, more gives the big pumped sound. The Dynamics view shows how much each band goes up.");
-        c.head ("Knobs and window"); c.text ("Drag up or down (Shift is fine), wheel, arrow keys, double-click resets. Drag any edge or corner of the window; double-click a wood side for 100 %. Text too small? Settings has three text sizes.");
+        c.head ("Knobs and window"); c.text ("Drag up or down (Shift is fine), wheel, arrow keys, double-click resets. Drag any edge or corner of the window; double-click a wood side for 100 %. Text too small? Settings has four text sizes; Huge shows two panels at a time.");
         c.button ("Close", {}, true); show();
     }
     void settings()
@@ -882,9 +893,9 @@ struct PurrVoiceEditor::Content : public Component
         c.choice ("Info bubbles after 1 s of hovering", { "Off", "On" }, proc.bubbles ? 1 : 0, [this] (int i) { proc.bubbles = i == 1; proc.saveSettings(); });
         c.choice ("Eco mode (fewer screen updates, less CPU; audio is not affected)", { "Off", "On" }, proc.eco ? 1 : 0, [this] (int i) { proc.eco = i == 1; proc.saveSettings(); owner.startTimerHz (proc.eco ? 12 : 30); });
         c.choice ("Look (colour theme)", { "PurrOne", "Neon Navy", "Purple Soda Pop" }, proc.look, [this] (int i) { proc.look = i; proc.saveSettings(); applyLook(); if (sheet) sheet->refresh(); });
-        c.choice ("Text size (the window gets taller, not wider)", { "Normal", "Large", "Extra large" }, proc.text, [this] (int i) { proc.text = i; proc.saveSettings(); reopen = 2; });   // the editor swaps the layout on its next tick
-        const int ps[] = { 70, 85, 100, 115, 130 }; int cur = -1; for (int i = 0; i < 5; ++i) if (std::abs ((float) owner.getWidth() / kDefaultW * 100 - (float) ps[i]) < 1.5f) cur = i;
-        c.choice ("Window size", { "70 %", "85 %", "100 %", "115 %", "130 %" }, cur, [this] (int i) { const int w = kDefaultW * std::array<int, 5> { 70, 85, 100, 115, 130 }[(size_t) i] / 100; owner.setSize (w, owner.heightFor (w)); });
+        c.choice ("Text size (Huge shows two panels at a time)", { "Normal", "Large", "Extra large", "Huge" }, proc.text, [this] (int i) { proc.text = i; proc.saveSettings(); reopen = 2; });   // the editor swaps the layout on its next tick
+        const int ps[] = { 70, 85, 100, 115, 130 }; int cur = -1; for (int i = 0; i < 5; ++i) if (std::abs ((float) owner.getWidth() / (float) owner.defaultWidth() * 100 - (float) ps[i]) < 1.5f) cur = i;
+        c.choice ("Window size", { "70 %", "85 %", "100 %", "115 %", "130 %" }, cur, [this] (int i) { const int w = owner.defaultWidth() * std::array<int, 5> { 70, 85, 100, 115, 130 }[(size_t) i] / 100; owner.setSize (w, owner.heightFor (w)); });
         c.text ("Drawing stops by itself while the window is hidden. Audio and automation keep running."); c.button ("Close", {}, true); show();
     }
     void about()
@@ -924,29 +935,31 @@ PurrVoiceEditor::PurrVoiceEditor (PurrVoiceProcessor& p) : AudioProcessorEditor 
     border = std::make_unique<ResizableBorderComponent> (this, &constrainer); border->setBorderThickness (BorderSize<int> (6)); addAndMakeVisible (*border);   // every side and corner
     corner = std::make_unique<ResizableCornerComponent> (this, &constrainer); addAndMakeVisible (*corner);
     setResizable (true, false);
-    const int w = jlimit (900, 2800, proc.editorWidth > 0 ? proc.editorWidth : kDefaultW);
+    const int w = jlimit (900, 2800, proc.editorWidth > 0 ? proc.editorWidth : kDefaultW) * defaultWidth() / kDefaultW;
     setSize (w, heightFor (w));
     startTimerHz (proc.eco ? 12 : 30);
 }
 PurrVoiceEditor::~PurrVoiceEditor() { stopTimer(); tips.setLookAndFeel (nullptr); }
-void PurrVoiceEditor::resetZoom() { setSize (kDefaultW, heightFor (kDefaultW)); }
-int PurrVoiceEditor::heightFor (int w) const { return (int) std::lround (w * (double) content->lay.H / L::W); }
-// builds the window for the chosen text size: each size has its own layout and its own height, the width stays
+void PurrVoiceEditor::resetZoom() { setSize (defaultWidth(), heightFor (defaultWidth())); }
+int PurrVoiceEditor::defaultWidth() const { return content != nullptr && content->lay.ts >= 3 ? kDefaultWHuge : kDefaultW; }   // 100 %
+int PurrVoiceEditor::layoutIndex() const { const int t = jlimit (0, 3, proc.text.load()); return t == 3 ? 3 + page : t; }
+int PurrVoiceEditor::heightFor (int w) const { return (int) std::lround (w * (double) content->lay.H / content->lay.W); }
+// builds the window for the chosen text size: each size has its own layout and height; the zoom stays. Huge has two pages, each a layout
 void PurrVoiceEditor::makeContent()
 {
-    const int view = content ? content->view : 0, card = content ? content->reopen : 0;
+    const int oldDef = defaultWidth(), view = content ? content->view : 0, card = content ? content->reopen : 0;
     tips.hideTip(); tips.setLookAndFeel (nullptr); content.reset();
-    content = std::make_unique<Content> (*this, proc, L::lays[jlimit (0, 2, proc.text.load())]); addAndMakeVisible (*content, 0); tips.setLookAndFeel (&content->laf); content->setView (view);
-    const double k = (double) content->lay.H / L::W; constrainer.setFixedAspectRatio (1.0 / k); constrainer.setSizeLimits (900, (int) (900 * k), 2800, (int) (2800 * k));
-    if (getWidth() > 0) { const int h = heightFor (getWidth()); if (h != getHeight()) setSize (getWidth(), h); else resized(); }
+    content = std::make_unique<Content> (*this, proc, L::lays[layoutIndex()]); addAndMakeVisible (*content, 0); tips.setLookAndFeel (&content->laf); content->setView (view);
+    const double k = (double) content->lay.H / content->lay.W; constrainer.setFixedAspectRatio (1.0 / k); const int lo = 900 * defaultWidth() / kDefaultW, hi = 2800 * defaultWidth() / kDefaultW; constrainer.setSizeLimits (lo, (int) (lo * k), hi, (int) (hi * k));
+    if (getWidth() > 0) { const int w = roundToInt ((double) getWidth() * defaultWidth() / oldDef), h = heightFor (w); if (w != getWidth() || h != getHeight()) setSize (w, h); else resized(); }
     if (card == 2) content->settings();
 }
 void PurrVoiceEditor::resized()
 {
-    const float s = (float) getWidth() / (float) L::W;
-    content->setTransform (AffineTransform::scale (s)); content->setBounds (0, 0, L::W, content->lay.H);
+    const float s = (float) getWidth() / (float) content->lay.W;
+    content->setTransform (AffineTransform::scale (s)); content->setBounds (0, 0, content->lay.W, content->lay.H);
     if (border) { border->setBounds (getLocalBounds()); border->toFront (false); }
     if (corner) { corner->setBounds (getWidth() - 18, getHeight() - 18, 18, 18); corner->toFront (false); }
-    proc.editorWidth = getWidth();
+    proc.editorWidth = roundToInt ((double) getWidth() * kDefaultW / defaultWidth());   // kept as the zoom, so it fits every text size
 }
-void PurrVoiceEditor::timerCallback() { if (content->lay.ts != proc.text) makeContent(); content->tick(); }
+void PurrVoiceEditor::timerCallback() { if (content->lay.ts != layoutIndex()) makeContent(); content->tick(); }

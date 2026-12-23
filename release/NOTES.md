@@ -2,11 +2,15 @@
 
 One zip: Windows installer (.exe), macOS installer (.pkg, not notarized; if the zip has no macos folder yet, GitHub's Mac build machines were busy and it is added later), Linux Flatpak extension and plain .vst3, the PDF manual, INSTALL.txt and SHA-256 sums. Everything works offline; the plugin collects nothing and makes no network calls.
 
-**New in v0.1.6**
-- **Text size** in Settings: Normal, Large and Extra large. Labels, scales, values, displays, meters, menus, cards and info bubbles all grow. The window keeps its width and gets taller to make room.
-- **Large is now the default.** Normal is the old look; its value texts are a little bigger too, as in the design.
-- The size and the colour look now change in all open windows of the plugin at once.
+**New in v0.1.7**
+- **Text size: Huge** (Settings). The letters are about 1.4 times larger than in Extra large (17 px high at 100 %, normal reading size). To make room it shows two panels at a time: Preamp + Dynamics, or EQ + Output, with two buttons at the top right.
+- In Huge, the EQ, Dynamics and Tube views bring up the panels that belong to them, and the Dynamics curve is wider.
+- The window zoom now stays the same when you change the text size.
 - The sound is unchanged since v0.1.5.
+
+**New in v0.1.6**
+- **Text size** in Settings: Normal, Large (default) and Extra large. Labels, scales, values, displays, menus, cards and info bubbles all grow, and the window gets taller.
+- The size and the colour look change in all open windows of the plugin at once.
 
 Good to know: Lift also brings up room noise. Use the gate with it, or turn it down.
 
