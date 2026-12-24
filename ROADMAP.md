@@ -14,6 +14,7 @@
 - [x] v0.1.5: Lift (OTT style upward compression), same sound at every buffer size
 - [x] v0.1.6: text size (Normal, Large, Extra large), the window gets taller to make room
 - [x] v0.1.7: Huge text size, two panels at a time
+- [x] v0.1.8: vintage tube amp logo and icon
 - [x] v0.1.4: Level match, cards and menus inside the plugin window, three colour looks, presets set again, faster knobs, timing test, VST3 host window test
 - [x] The low tone at 12 kHz: the tube sag detector rectified at the base rate; it uses the mean square now
 - [ ] Extra tones on 12 kHz and up at extreme settings (Colour 100, Gain above 40 dB): needs 8x oversampling or ADAA in the Colour stage

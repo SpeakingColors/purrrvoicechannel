@@ -933,7 +933,7 @@
    "section": "",
    "id": "pPrev",
    "r": [
-    420.4693298339844,
+    443.9456787109375,
     33.11818313598633,
     29.345458984375,
     34.23636245727539
@@ -949,9 +949,9 @@
    "section": "",
    "id": "pName",
    "r": [
-    455.6838684082031,
+    479.1602478027344,
     31.650909423828125,
-    1216.56787109375,
+    1193.0914306640625,
     37.17091369628906
    ],
    "panel": "header",
@@ -1430,7 +1430,7 @@
  "H": 1200,
  "dialogs": {
   "Guide": "QUICK GUIDE\nSIGNAL PATH\n\nInput, preamp (gain, tube, low cut, invert), then the EQ (if set to pre), the expander or gate, the compressor, Lift, the de-esser, the EQ (if set to post) and the output level.\n\nVIEWS\nEQ: drag the four dots. Double-click a dot to flatten it.\nDynamics: drag the threshold, the ratio end and the expander or gate dot.\nTube: see what the tube does at your level: curve, harmonics, bandwidth.\nGR history, Signal flow, Recall notes.\nLIFT\n\nOTT style: turns up whatever is quiet compared with the rest of the sound, in three bands. 20 to 40 % adds detail and tail, more gives the big pumped sound. The Dynamics view shows how much each band goes up.\n\nTUBES\nTen cat tubes on three tube types, from Clean to Heavy; Variation sets how different they are. The Colour knob scales the effect from almost clean to the full voicing.\nTube voltage Normal adds warmth; High gives more gain and headroom. The change settles over 10 to 20 seconds.\nSTART HERE\nPress Play, pick a preset, raise Gain to push the tube, and judge by ear.\nClick Power to hear the sound without the channel. Level match keeps the loudness steady, so you compare tone and not volume.\nCLOSE",
-  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel v0.9.10 by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
+  "About & Support": "ABOUT & SUPPORT\n\nPurrr Voice Channel v0.9.11 by Studio 87, AGPL-3.0-or-later. This page is a design mockup that plays test signals in your browser.\n\nA tube channel strip for voices and instruments: a tube preamp with ten selectable tubes, an expander or gate, a compressor and limiter with de-esser, and a four band EQ that can sit before or after the dynamics. Made as a software companion to a hardware channel strip. All voicing is our own; nothing is measured from any real tube or unit.\n\nSUPPORT\n\nIf it helps your music, a coffee on Ko-fi keeps new plugins coming.\n\n\u2615 SUPPORT STUDIO 87 ON KO-FI\nOPEN STUDIO 87 GEAR UPDATER\nOPEN ON GITHUB\nGITHUB\nCLOSE",
   "Settings": "SETTINGS\nInfo bubbles after 1 s of hovering\nON\nEco mode (fewer screen updates, less CPU; audio is not affected)\nOFF\nLook (colour theme)\nPurrOne (dark, default)\nNeon Navy\nPurple Soda Pop\nText size (Huge shows two panels at a time)\nNORMAL\nLARGE\nEXTRA LARGE\nHUGE\n\nDrawing stops by itself when this tab is not in front. Audio, automation and MIDI keep running in the real plugin.\n\nCLOSE"
  },
  "views": [
