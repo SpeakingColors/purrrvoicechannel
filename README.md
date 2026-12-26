@@ -12,7 +12,7 @@ Text size Huge, two panels at a time:
 <p align="center"><sub>The real plugin window (Linux standalone build, 100 % size).</sub></p>
 
 ## Download
-[Latest release](https://github.com/SpeakingColors/purrrvoicechannel/releases/latest): one zip with the Windows installer, the macOS installer, the Linux Flatpak and plain VST3, the PDF manual and INSTALL.txt. Everything works offline. Test build: not yet checked in a real DAW.
+[Latest release](https://github.com/SpeakingColors/purrrvoicechannel/releases/latest): one zip with the Windows installer, the macOS installer, the Linux installer (double click), the PDF manual and INSTALL.txt. Everything works offline.
 
 ## Status
 Version 0.1, first plugin build. The window is the approved mockup (the faceplate is taken from it, every control is drawn live at the same place) and the audio engine is the mockup's engine ported to C++, checked sample for sample against it (`tests/parity.mjs`, max difference -144 dB). [Open the interactive mockup](docs/mockup/index.html) in your browser, or [try it on the Studio 87 website](https://speakingcolors.github.io/purrrvoicechannel/).

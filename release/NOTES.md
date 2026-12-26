@@ -1,8 +1,12 @@
-**Test build.** Checked in a small VST3 host and with pluginval; not yet checked in a real DAW and not judged by ear. Please report anything odd.
+Free and open source tube channel strip: preamp, dynamics, de-esser and EQ (VST3 and standalone app).
 
-**New in 0.1.9:** on Linux there is now one file to double click, `linux/PurrrVoiceChannel-Setup`. It installs the plugin, the app and the manual, also for DAWs from Flathub, without a password. No sound changes.
+**New in v0.1.10**
+- **Fixed: on Windows the installer put an empty plugin folder on your computer, so your DAW could not find Purrr Voice Channel.** The standalone app was fine. If you installed it on Windows, install this version over the old one. Every Windows installer is now installed and loaded on a real Windows machine before it is published.
+- Linux: one file to double click, also for DAWs installed as a Flatpak
 
-One zip: Windows installer (.exe), macOS installer (.pkg, not notarized; if the zip has no macos folder yet, GitHub's Mac build machines were busy and it is added later), Linux Flatpak extension and plain .vst3, the PDF manual, INSTALL.txt and SHA-256 sums. Everything works offline; the plugin collects nothing and makes no network calls.
+No sound changes; your presets and projects load as before.
+
+One zip, everything works offline: Windows installer, macOS installer, Linux (double click PurrrVoiceChannel-Setup), the PDF manual and INSTALL.txt. The installers are not signed, so Windows and macOS warn once; INSTALL.txt shows the clicks.
 
 **New in v0.1.8**
 - New logo and app icon: a vintage tube amp with the cat glowing inside the big tube. Sound and controls are unchanged.

@@ -7,7 +7,7 @@ Version 0.1 is the first plugin build (VST3 and a standalone app for Windows, ma
 # Install
 - Windows: run the Setup .exe from the windows folder. The VST3 goes to Common Files\VST3, the app and this manual to Program Files\Studio 87\Purrr Voice Channel. Remove it from Settings, Apps; it asks before deleting your presets.
 - macOS: open the .pkg from the macos folder (not notarized: System Settings, Privacy & Security, Open Anyway). Remove it with "Uninstall Purrr Voice Channel" in Applications.
-- Linux, Flatpak DAW: flatpak install --user the .flatpak file from the linux folder, then rescan. Native DAW: put the Purrr Voice Channel.vst3 folder from the tarball into ~/.vst3.
+- Linux: double click PurrrVoiceChannel-Setup in the linux folder and press Install. It also reaches DAWs installed as a Flatpak. Then rescan.
 - Presets live in your user folder under Studio 87/Purrr Voice Channel/presets (About & Support shows the exact path). Everything works offline; the plugin makes no network calls.
 
 # About and updates
