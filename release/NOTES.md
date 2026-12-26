@@ -1,5 +1,7 @@
 **Test build.** Checked in a small VST3 host and with pluginval; not yet checked in a real DAW and not judged by ear. Please report anything odd.
 
+**New in 0.1.9:** on Linux there is now one file to double click, `linux/PurrrVoiceChannel-Setup`. It installs the plugin, the app and the manual, also for DAWs from Flathub, without a password. No sound changes.
+
 One zip: Windows installer (.exe), macOS installer (.pkg, not notarized; if the zip has no macos folder yet, GitHub's Mac build machines were busy and it is added later), Linux Flatpak extension and plain .vst3, the PDF manual, INSTALL.txt and SHA-256 sums. Everything works offline; the plugin collects nothing and makes no network calls.
 
 **New in v0.1.8**
