@@ -24,3 +24,5 @@ One zip, everything works offline: Windows installer, macOS installer, Linux (do
 Good to know: Lift also brings up room noise. Use the gate with it, or turn it down.
 
 Known: on pure tones of 12 kHz and up, extreme settings (Colour 100 with Gain above 40 dB) still add weak extra tones.
+
+**Good to know:** the sound is measured and tested by numbers, not tuned by ear yet. It has not been judged by ear or checked in many real DAWs. The installers and the plugin have been run on build machines only, not yet by hand on many computers or in every DAW. Please report anything odd on GitHub.
